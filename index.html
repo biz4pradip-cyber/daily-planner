@@ -105,7 +105,7 @@ ul.notes{display:grid;gap:2px}
 .sline{display:flex;align-items:center;gap:8px;color:var(--ink)!important}.sline .dot{width:10px;height:10px;border-radius:50%;background:var(--green)}
 .smeta{font-size:13px!important;overflow-wrap:anywhere}.serr{color:var(--acc)!important}
 .dsync{font:600 12px "JetBrains Mono",monospace;color:var(--green);letter-spacing:.1em}.dsync.bad{color:var(--acc)}
-.dnav{grid-template-columns:auto auto 1fr auto auto}
+.dnav{grid-template-columns:auto 1fr auto auto}
 #dash[hidden],#wrap[hidden]{display:none}
 body.dashmode{background:radial-gradient(900px 500px at 15% 0%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%),linear-gradient(color-mix(in srgb,var(--acc) 7%,transparent) 1px,transparent 1px) 0 0/72px 72px,linear-gradient(90deg,color-mix(in srgb,var(--acc) 7%,transparent) 1px,transparent 1px) 0 0/72px 72px,#0a0708}
 #dash{max-width:1440px;margin:0 auto;padding:clamp(20px,3vw,40px) clamp(16px,5vw,88px) 64px}
@@ -113,7 +113,7 @@ body.dashmode{background:radial-gradient(900px 500px at 15% 0%,color-mix(in srgb
 .brand{display:flex;flex-direction:column;line-height:.9;font-family:"Archivo Black",Inter,sans-serif;text-transform:uppercase}
 .brand .b1{font-size:clamp(18px,2vw,26px);color:#eee;letter-spacing:.01em}
 .brand .b2{font-size:clamp(30px,3.6vw,50px);color:var(--acc);letter-spacing:-.01em}
-.navlbl{border-left:1px solid #ffffff1a;padding:10px 0 10px 22px;color:var(--mute);font-size:13px;font-weight:700;letter-spacing:.25em}
+.navlbl{padding:10px 0;color:var(--mute);font-size:13px;font-weight:700;letter-spacing:.25em}
 .dtabs{justify-self:center;display:flex;gap:6px;background:#141214;border:1px solid #ffffff12;border-radius:20px;padding:8px}
 .dtabs button{font:800 18px Inter,sans-serif;letter-spacing:.14em;color:var(--mute);background:none;border:1px solid transparent;border-radius:14px;padding:14px 32px;cursor:pointer;min-height:48px}
 .dtabs button[aria-pressed=true]{background:#27272a;color:var(--ink);border-color:#3a3a40}
@@ -169,7 +169,11 @@ body.dashmode{background:radial-gradient(900px 500px at 15% 0%,color-mix(in srgb
 .wk b{display:block;font:400 22px "Archivo Black",Inter,sans-serif}.wk span{color:var(--mute);font-weight:700;letter-spacing:.08em;font-size:14px}
 .mini .chart{height:120px;margin:0;gap:8px}.mini .col .dl{font-size:12px;margin-top:2px}.mini .col .pl{font-size:11px}
 .wpct{text-align:right}.wpct b{font:400 38px "Archivo Black",Inter,sans-serif}.wpct b small{font-size:.5em;color:var(--mute)}.wpct span{display:block;color:var(--mute);font:500 13px "JetBrains Mono",monospace}
-@media(max-width:1000px){.dgrid{grid-template-columns:minmax(0,1fr)}.dnav{grid-template-columns:auto 1fr auto;margin-bottom:32px}.navlbl{display:none}.dtabs{grid-column:1/-1;grid-row:2;justify-self:stretch}.dtabs button{flex:1}}
+.dnav{display:flex!important;align-items:center;flex-wrap:wrap}
+.dnav .dtabs{margin:0 auto}
+.dnav .settings{margin-left:0}
+@media(max-width:1000px){.dnav .dtabs{order:3;flex-basis:100%;margin:6px 0 0}.dnav .settings{margin-left:auto}}
+@media(max-width:1000px){.dgrid{grid-template-columns:minmax(0,1fr)}.dnav{grid-template-columns:auto 1fr auto;margin-bottom:32px}.dtabs{grid-column:1/-1;grid-row:2;justify-self:stretch}.dtabs button{flex:1}}
 @media(max-width:600px){.dc{border-radius:28px;padding:22px 16px}.dtask{padding:8px 10px}.dtask .row{gap:10px}.dtask .name{font-size:17px}.circ{width:30px;height:30px}.pen{width:56px;height:56px}.weeks li{grid-template-columns:1fr auto}.weeks .mini{grid-column:1/-1;grid-row:2}.chart{height:240px;gap:6px}.dtabs button{padding:12px 10px;font-size:15px}.settings{letter-spacing:.1em;font-size:13px}.dc hr{margin:24px 0}.stats{margin:32px 0}}
 
 .dsec .dhead{display:flex;align-items:center;gap:14px;background:linear-gradient(180deg,#1c1c1f,#151517);border:1px solid var(--line);border-radius:20px;padding:22px 24px}
@@ -375,7 +379,7 @@ function chartHTML(ws,selDs){
 function renderDash(){
   const el=document.getElementById('dash'),sd=selDate(),k=keyOf(sd),tdy=iso(today),isT=sel===tdy,isY=sel===iso(addDays(today,-1));
   const mon=mondayOf(sd),wk=isoWeek(sd),ws=weekStats(mon),l=dayTasks(k),done=doneSet(sel);
-  const nav=`<header class="dnav"><div class="brand"><span class="b1" data-t="brandTop"${CEd}>${esc(S.text.brandTop)}</span><span class="b2" data-t="brandMain"${CEd}>${esc(S.text.brandMain)}</span></div><span class="navlbl">DASHBOARD</span>
+  const nav=`<header class="dnav"><span class="navlbl">DASHBOARD</span>
     <div class="dtabs" role="group" aria-label="View"><button data-dt="today" aria-pressed="${dashTab==='today'}">TODAY</button><button data-dt="history" aria-pressed="${dashTab==='history'}">HISTORY</button></div>
     <button class="settings" id="dSettings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>SETTINGS</button>${syncOn()?`<span id="dSync" class="dsync">● ${syncStatus.startsWith('Synced')?'SYNCED':syncStatus.startsWith('Sync error')?'OFFLINE':'SYNCING'}</span>`:''}</header>`;
   let body;
