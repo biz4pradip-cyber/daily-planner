@@ -93,6 +93,10 @@ ul.notes{display:grid;gap:2px}
 .lockbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px 10px 10px 18px;margin-bottom:16px;color:var(--mute);font-size:15px}
 .lockbar .btn{display:inline-flex;align-items:center;gap:8px}
 .we{gap:22px}
+.sendsite{font:800 13px Inter,sans-serif;letter-spacing:.12em;color:#fff;background:var(--acc);border-radius:12px;padding:12px 16px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.sbox .sendsite{letter-spacing:0;font-size:15px}
+.impbar{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;background:#2a1214;border-bottom:1px solid var(--acc);padding:14px max(5vw,16px);color:var(--ink)}
+.impbar b{display:block;font-size:17px}.impbar span{color:var(--mute);font-size:15px}
 #syncbox{display:grid;gap:14px;margin-top:20px}#syncbox:empty{display:none}
 .sbox{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:10px}
 .sbox>b{font-size:17px}.sbox p{margin:0;color:var(--mute);font-size:15px}
@@ -381,7 +385,7 @@ function renderDash(){
   const mon=mondayOf(sd),wk=isoWeek(sd),ws=weekStats(mon),l=dayTasks(k),done=doneSet(sel);
   const nav=`<header class="dnav"><span class="navlbl">DASHBOARD</span>
     <div class="dtabs" role="group" aria-label="View"><button data-dt="today" aria-pressed="${dashTab==='today'}">TODAY</button><button data-dt="history" aria-pressed="${dashTab==='history'}">HISTORY</button></div>
-    <button class="settings" id="dSettings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>SETTINGS</button>${syncOn()?`<span id="dSync" class="dsync">● ${syncStatus.startsWith('Synced')?'SYNCED':syncStatus.startsWith('Sync error')?'OFFLINE':'SYNCING'}</span>`:''}</header>`;
+    <button class="settings" id="dSettings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>SETTINGS</button>${!HOSTED?`<a class="sendsite" href="${SITE}" target="_blank" rel="noopener">SEND MY DATA TO WEBSITE ↗</a>`:''}${syncOn()?`<span id="dSync" class="dsync">● ${syncStatus.startsWith('Synced')?'SYNCED':syncStatus.startsWith('Sync error')?'OFFLINE':'SYNCING'}</span>`:''}</header>`;
   let body;
   if(dashTab==='history'){
     const [sy,sm,sdd]=S.since.split('-').map(Number),first=mondayOf(new Date(sy,sm-1,sdd));const weeks=[0,1,2,3,4,5,6,7].map(i=>addDays(mondayOf(today),-7*i)).filter(m=>m>=first).map(m=>({m,n:isoWeek(m),ws:weekStats(m)}));
@@ -657,9 +661,24 @@ function syncBoxHTML(){
      <details><summary>First time? Set up the database (one-time)</summary><p>In Supabase: SQL Editor → New query → paste this → Run.</p><pre id="sqlTxt">${esc(SQL)}</pre><button class="ghost" id="copySql">Copy SQL</button></details>
      ${syncStatus.startsWith('Sync error')?`<p class="serr">${esc(syncStatus)}</p>`:''}`}</div>`:'';
   return `${sync}<div class="sbox"><b>Backup & move your data</b><p>${HOSTED?'Paste data copied from another copy of the planner to bring it here.':'Copy your data to move it into your hosted planner, or keep it as a backup.'}</p>
-    <div class="srow"><button class="ghost" id="copyData">Copy my data</button><button class="ghost" id="showImport">Import data</button></div>
+    <div class="srow">${!HOSTED?`<a class="btn sendsite" href="${SITE}" target="_blank" rel="noopener">Send my data to website ↗</a>`:''}<button class="ghost" id="copyData">Copy my data</button><button class="ghost" id="showImport">Import data</button></div>
     <div id="importBox" hidden><textarea id="importTxt" rows="4" placeholder="Paste copied planner data here"></textarea><div class="srow"><button class="btn" id="doImport">Replace with this data</button></div></div><p class="smeta" id="dataMsg"></p></div>`;
 }
+// ---------- one-click transfer: Claude version -> hosted site ----------
+const SITE='https://biz4pradip-cyber.github.io/daily-planner/';
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
+document.addEventListener('click',e=>{const a=e.target.closest('.sendsite');if(a)a.href=SITE+'#import='+enc(S)},true);
+let pendingImport=null;
+if(HOSTED&&location.hash.startsWith('#import=')){try{const d=dec(location.hash.slice(8));if(d&&Array.isArray(d.template))pendingImport=d}catch(e){}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+function importBanner(){
+  if(!pendingImport)return;
+  const b=document.createElement('div');b.className='impbar';
+  b.innerHTML='<div><b>Bring in your planner data?</b><span>This replaces the tasks, routines and ticks on this device with the copy from your Claude planner.</span></div><div class="srow"><button class="btn" id="impYes">Import my data</button><button class="ghost" id="impNo">Cancel</button></div>';
+  document.body.prepend(b);
+  b.addEventListener('click',e=>{if(e.target.id==='impYes'){S=pendingImport;S._ts=Date.now();lastJ='';pendingImport=null;b.remove();render();const t=document.getElementById('toastMsg');toast('Your data was imported.',null)}if(e.target.id==='impNo'){pendingImport=null;b.remove()}});
+}
+
 document.getElementById('syncbox').addEventListener('click',async e=>{
   const id=e.target.id,msg=t=>{const m=document.getElementById('dataMsg');if(m)m.textContent=t};
   if(id==='sGen'){document.getElementById('sCode').value='planner-'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,8)}
@@ -676,6 +695,7 @@ document.getElementById('syncbox').addEventListener('click',async e=>{
 
 document.getElementById('undo').onclick=()=>{if(undoFn)undoFn();undoFn=null;document.getElementById('toast').classList.remove('show')};
 render();
+importBanner();
 if(syncOn())pullNow(true);
 }
 </script>
