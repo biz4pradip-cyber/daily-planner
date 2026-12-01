@@ -99,7 +99,7 @@ ul.notes{display:grid;gap:2px}
 .impbar b{display:block;font-size:17px}.impbar span{color:var(--mute);font-size:15px}
 .scode{margin:0;display:grid;gap:2px;color:var(--ink)!important;font-size:16px!important}.scode b{font:600 18px "JetBrains Mono",monospace;color:var(--acc)}.scode span{color:var(--mute);font-size:13px}
 .pver{text-align:center;color:var(--dim)!important}
-#gate{position:fixed;inset:0;z-index:20;background:rgba(8,6,7,.92);display:grid;place-items:center;padding:16px;backdrop-filter:blur(6px)}
+#gate{position:fixed;inset:0;z-index:20;background:#0a0708;display:grid;place-items:center;padding:16px;backdrop-filter:blur(6px)}
 .gcard{width:min(440px,100%);background:#151314;border:1px solid #ffffff18;border-radius:28px;padding:28px;display:grid;gap:14px;box-shadow:0 30px 80px #000a}
 .gcard h2{margin:0;font:400 28px/1.1 "Archivo Black",Inter,sans-serif;text-transform:uppercase}
 .gcard p{margin:0;color:var(--mute)}.gcard .gerr{color:var(--acc)}
@@ -402,7 +402,7 @@ function renderDash(){
   const mon=mondayOf(sd),wk=isoWeek(sd),ws=weekStats(mon),l=dayTasks(k),done=doneSet(sel);
   const nav=`<header class="dnav"><span class="navlbl">DASHBOARD</span>
     <div class="dtabs" role="group" aria-label="View"><button data-dt="today" aria-pressed="${dashTab==='today'}">TODAY</button><button data-dt="history" aria-pressed="${dashTab==='history'}">HISTORY</button></div>
-    <button class="settings" id="dSettings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>SETTINGS</button>${!HOSTED?`<a class="sendsite" href="${SITE}" target="_blank" rel="noopener">SEND MY DATA TO WEBSITE ↗</a>`:''}${syncOn()?`<span id="dSync" class="dsync">● ${syncStatus.startsWith('Synced')?'SYNCED':syncStatus.startsWith('Sync error')?'OFFLINE':'SYNCING'}</span>`:''}</header>`;
+    <button class="settings" id="dSettings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>SETTINGS</button>${HOSTED&&PIN?`<button class="settings" id="dLock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>LOCK</button>`:''}${!HOSTED?`<a class="sendsite" href="${SITE}" target="_blank" rel="noopener">SEND MY DATA TO WEBSITE ↗</a>`:''}${syncOn()?`<span id="dSync" class="dsync">● ${syncStatus.startsWith('Synced')?'SYNCED':syncStatus.startsWith('Sync error')?'OFFLINE':'SYNCING'}</span>`:''}</header>`;
   let body;
   if(dashTab==='history'){
     const [sy,sm,sdd]=S.since.split('-').map(Number),first=mondayOf(new Date(sy,sm-1,sdd));const weeks=[0,1,2,3,4,5,6,7].map(i=>addDays(mondayOf(today),-7*i)).filter(m=>m>=first).map(m=>({m,n:isoWeek(m),ws:weekStats(m)}));
@@ -637,14 +637,14 @@ dashEl.addEventListener('click',e=>{
 
 // ---------- cross-device sync (Supabase) + backup ----------
 const busySync=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest('#syncbox')&&a.tagName!=='BUTTON')};
-const PVER='Nov 30 · 9:55 PM';
+const PVER='Nov 30 · 10:00 PM';
 const HOSTED=!/claude/i.test(location.hostname);
 const SB_URL='https://rmelzdujpddjihyhabyn.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtZWx6ZHVqcGRkamloeWhhYnluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNDU3NzcsImV4cCI6MjExMTYyMTc3N30.2pc0nhGjCd_EGFqp6n6DrmoQIIhLyMDbg5rfdAldmvU';
-let PIN='';try{PIN=localStorage.getItem('planner-pin')||''}catch(e){}
-let noSync=false;try{noSync=sessionStorage.getItem('planner-nosync')==='1'}catch(e){}
+let PIN='';try{localStorage.removeItem('planner-pin');PIN=sessionStorage.getItem('planner-pin')||''}catch(e){}
+let noSync=false;
 let syncStatus='Not connected',pushT=null,pulling=false,hasPin=null,gateMsg='',gateKey='',keepLocal=false;
-const savePin=p=>{PIN=p;try{p?localStorage.setItem('planner-pin',p):localStorage.removeItem('planner-pin')}catch(e){}};
+const savePin=p=>{PIN=p;try{p?sessionStorage.setItem('planner-pin',p):sessionStorage.removeItem('planner-pin')}catch(e){}};
 const syncOn=()=>HOSTED&&!!PIN;
 async function rpc(fn,args){const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});const t=await r.text();if(!r.ok)throw new Error(r.status+' '+t.slice(0,120));return t?JSON.parse(t):null}
 const now12=()=>new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
@@ -680,11 +680,11 @@ function renderGate(){
   const key=String(hasPin)+'|'+gateMsg;if(g&&key===gateKey)return;gateKey=key;
   if(!g){g=document.createElement('div');g.id='gate';document.body.appendChild(g)}
   const create=hasPin===false;
-  g.innerHTML=`<form class="gcard" id="gateForm"><h2>${create?'Create your planner PIN':'Enter your planner PIN'}</h2>
-    <p>${hasPin===null?'Checking your sync database…':create?'Choose a PIN (4+ characters). <b>This browser’s planner becomes your synced copy</b>, and every other browser loads it after entering the PIN once.':'This browser isn’t connected yet. Enter your PIN once, then choose which copy to keep.'}</p>
-    ${hasPin===null||hasPin==='error'?'':`<input id="gPin" type="password" inputmode="text" autocomplete="current-password" placeholder="PIN" minlength="4" required>${create?'<input id="gPin2" type="password" placeholder="Type the PIN again" minlength="4" required>':''}${create?'<button class="btn" type="submit" data-mode="push">Create PIN and save this browser’s planner</button>':'<button class="btn" type="submit" data-mode="pull">Load my synced planner</button><button class="ghost gpush" type="submit" data-mode="push">Use this browser’s planner instead (replaces the synced copy)</button>'}`}
+  g.innerHTML=`<form class="gcard" id="gateForm"><h2>${create?'Create your planner PIN':'Planner locked'}</h2>
+    <p>${hasPin===null?'Checking your sync database…':create?'Choose a PIN (4+ characters). <b>This browser’s planner becomes your synced copy</b>. You’ll enter the PIN each time you open the planner.':'Your planner is locked. Enter your PIN to open it.'}</p>
+    ${hasPin===null||hasPin==='error'?'':`<input id="gPin" type="password" inputmode="text" autocomplete="current-password" placeholder="PIN" minlength="4" required>${create?'<input id="gPin2" type="password" placeholder="Type the PIN again" minlength="4" required>':''}${create?'<button class="btn" type="submit" data-mode="push">Create PIN and save this browser’s planner</button>':'<button class="btn" type="submit" data-mode="pull">Unlock</button>'}`}
     ${gateMsg?`<p class="gerr">${esc(gateMsg)}</p>`:''}
-    <button type="button" class="glink" id="gSkip">Use this browser without sync</button></form>`;
+    ${hasPin==='error'?'<button type="button" class="btn" id="gRetry">Try again</button>':''}</form>`;
   const pi=g.querySelector('#gPin');if(pi)pi.focus();
 }
 document.addEventListener('submit',async e=>{
@@ -697,15 +697,16 @@ document.addEventListener('submit',async e=>{
     const mode=(e.submitter&&e.submitter.dataset.mode)||(hasPin===false?'push':'pull');
     savePin(p);gateMsg='';renderGate();setStatus('Connecting…');
     if(mode==='push'||keepLocal){S._ts=Date.now();lastJ=stateJSON();try{localStorage.setItem('planner-v2',JSON.stringify(S))}catch(err){}await pushNow()}
-    else await pullNow(true,true);
+    else await pullNow(true,false);
     keepLocal=false;render();
   }catch(err){gateMsg='Sync error: '+err.message;renderGate()}
 });
-document.addEventListener('click',e=>{if(e.target.id==='gSkip'){noSync=true;try{sessionStorage.setItem('planner-nosync','1')}catch(err){}renderGate()}});
+document.addEventListener('click',e=>{if(e.target.id==='gRetry'){hasPin=null;gateMsg='';renderGate();checkPinStatus()}
+  if(e.target.closest('#dLock')){savePin('');hasPin=true;gateMsg='';setStatus('Locked');render();checkPinStatus()}});
 function syncBoxHTML(){
   const sync=HOSTED?`<div class="sbox"><b>Sync across devices</b>
-    ${syncOn()?`<p class="sline"><span class="dot"></span><span id="syncStat">${esc(syncStatus)}</span></p><p class="scode">Connected<span>Every browser that enters your PIN shares one copy of your planner.</span></p>
-     <div class="srow"><button class="ghost" id="syncNow">Sync now</button><button class="ghost" id="syncGet">Use the cloud copy on this device</button><button class="ghost" id="syncPut">Send this device's copy to the cloud</button><button class="ghost" id="syncOff">Forget PIN on this browser</button></div>`
+    ${syncOn()?`<p class="sline"><span class="dot"></span><span id="syncStat">${esc(syncStatus)}</span></p><p class="scode">Connected<span>Every browser that enters your PIN shares one copy. The planner locks when you close it.</span></p>
+     <div class="srow"><button class="ghost" id="syncNow">Sync now</button><button class="ghost" id="syncGet">Use the cloud copy on this device</button><button class="ghost" id="syncPut">Send this device's copy to the cloud</button><button class="ghost" id="dLock">Lock now</button></div>`
     :`<p>This browser isn't syncing.</p><div class="srow"><button class="btn" id="syncStart">Connect with my PIN</button></div>`}</div>`:'';
   return `${sync}<p class="smeta pver">Planner version ${PVER}</p><div class="sbox"><b>Backup & move your data</b><p>${HOSTED?'Paste data copied from another copy of the planner to bring it here.':'Copy your data to move it into your hosted planner, or keep it as a backup.'}</p>
     <div class="srow">${!HOSTED?`<a class="btn sendsite" href="${SITE}" target="_blank" rel="noopener">Send my data to website ↗</a>`:''}<button class="ghost" id="copyData">Copy my data</button><button class="ghost" id="showImport">Import data</button></div>
@@ -733,7 +734,7 @@ document.getElementById('syncbox').addEventListener('click',async e=>{
   if(id==='syncGet'){setStatus('Getting cloud copy…');await pullNow(true,true);render()}
   if(id==='syncPut'){S._ts=Date.now();lastJ=stateJSON();try{localStorage.setItem('planner-v2',JSON.stringify(S))}catch(err){}setStatus('Sending…');await pushNow()}
   if(id==='syncOff'){savePin('');setStatus('Not connected');render()}
-  if(id==='syncStart'){noSync=false;try{sessionStorage.removeItem('planner-nosync')}catch(err){}hasPin=null;render();checkPinStatus()}
+  if(id==='syncStart'){hasPin=null;render();checkPinStatus()}
   if(id==='copyData'){try{await navigator.clipboard.writeText(JSON.stringify(S));msg('Copied. Paste it into Import data on your other planner.')}catch(err){document.getElementById('importBox').hidden=false;document.getElementById('importTxt').value=JSON.stringify(S);msg('Copy the text in the box above.')}}
   if(id==='showImport'){const b=document.getElementById('importBox');b.hidden=!b.hidden}
   if(id==='doImport'){try{const d=JSON.parse(document.getElementById('importTxt').value);if(!d||!Array.isArray(d.template))throw 0;S=d;S._ts=Date.now();lastJ='';keepLocal=true;render();msg('Imported.')}catch(err){msg('That does not look like planner data.')}}
