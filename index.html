@@ -616,7 +616,7 @@ dashEl.addEventListener('click',e=>{
 
 // ---------- cross-device sync (Supabase) + backup ----------
 const busySync=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest('#syncbox')&&a.tagName!=='BUTTON')};
-const PVER='Nov 30 · 9:05 PM';
+const PVER='Nov 30 · 9:15 PM';
 const HOSTED=!/claude/i.test(location.hostname);
 const SQL=`create table if not exists planner_state (
   id text primary key,
@@ -631,14 +631,15 @@ grant select, insert, update on public.planner_state to anon;`;
 let SY={};try{SY=JSON.parse(localStorage.getItem('planner-sync'))||{}}catch(e){}
 let syncStatus=SY.url?'Connecting…':'Not connected',pushT=null,pulling=false;
 const saveSY=()=>{try{localStorage.setItem('planner-sync',JSON.stringify(SY))}catch(e){}};
-const syncOn=()=>HOSTED&&SY.url&&SY.key&&SY.code;
+const SYNC_ID='main';
+const syncOn=()=>HOSTED&&SY.url&&SY.key;
 const H=()=>({apikey:SY.key,Authorization:'Bearer '+SY.key,'Content-Type':'application/json'});
 const normUrl=u=>{u=String(u||'').trim();const m=u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);if(m)return 'https://'+m[1]+'.supabase.co';if(!/^https?:\/\//i.test(u))u='https://'+u;try{return new URL(u).origin}catch(e){return u.replace(/\/+$/,'')}};
 const base=()=>normUrl(SY.url)+'/rest/v1/planner_state';
 function setStatus(t){syncStatus=t;const el=document.getElementById('syncStat');if(el)el.textContent=t;const d=document.getElementById('dSync');if(d){d.textContent=t.startsWith('Synced')?'● SYNCED':t.startsWith('Sync error')?'● OFFLINE':'● SYNCING';d.className='dsync'+(t.startsWith('Sync error')?' bad':'')}}
 async function pushNow(){
   if(!syncOn())return;
-  try{const r=await fetch(base(),{method:'POST',headers:{...H(),Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:SY.code,data:S,updated_at:new Date(S._ts||Date.now()).toISOString()})});
+  try{const r=await fetch(base(),{method:'POST',headers:{...H(),Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:SYNC_ID,data:S,updated_at:new Date(S._ts||Date.now()).toISOString()})});
     if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,120));setStatus('Synced '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}
   catch(e){setStatus('Sync error: '+e.message)}
 }
@@ -646,7 +647,7 @@ function schedulePush(){if(!syncOn())return;clearTimeout(pushT);setStatus('Savin
 const busy=()=>{const a=document.activeElement;return a&&(a.isContentEditable||a.tagName==='INPUT'||a.tagName==='TEXTAREA')};
 async function pullNow(first,adopt){
   if(!syncOn()||pulling)return;pulling=true;
-  try{const r=await fetch(base()+'?id=eq.'+encodeURIComponent(SY.code)+'&select=data,updated_at',{headers:H()});
+  try{const r=await fetch(base()+'?id=eq.'+SYNC_ID+'&select=data,updated_at',{headers:H()});
     if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,120));
     const rows=await r.json(),row=rows[0];
     if(!row){await pushNow();return}
@@ -659,13 +660,12 @@ async function pullNow(first,adopt){
 if(HOSTED){setInterval(()=>pullNow(false),10000);addEventListener('focus',()=>pullNow(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullNow(false)})}
 function syncBoxHTML(){
   const conn=syncOn();
-  const sync=HOSTED?`<div class="sbox"><b>Sync across devices</b><p>Connect your free Supabase project so your phone and PC show the same tasks and ticks. Use the same three values on every device.</p>
-    ${conn?`<p class="sline"><span class="dot"></span><span id="syncStat">${esc(syncStatus)}</span></p><p class="scode">Sync code: <b>${esc(SY.code)}</b><span>Must be exactly the same on your phone and laptop.</span></p><p class="smeta">Project: ${esc(normUrl(SY.url))}</p>
+  const sync=HOSTED?`<div class="sbox"><b>Sync across devices</b><p>Connect your free Supabase project so your phone and PC show the same tasks and ticks. Use the same two values on every device.</p>
+    ${conn?`<p class="sline"><span class="dot"></span><span id="syncStat">${esc(syncStatus)}</span></p><p class="scode">Connected<span>Every device connected to this Supabase project shares one copy.</span></p><p class="smeta">Project: ${esc(normUrl(SY.url))}</p>
      <div class="srow"><button class="ghost" id="syncNow">Sync now</button><button class="ghost" id="syncGet">Use the cloud copy on this device</button><button class="ghost" id="syncPut">Send this device's copy to the cloud</button><button class="ghost" id="syncOff">Disconnect</button></div>
      <p class="smeta">Two devices showing different data? On the device with the copy you want to keep, press <b>Send this device's copy to the cloud</b>. Then on the other device press <b>Use the cloud copy on this device</b>.</p>`:
     `<label>Supabase project URL<input id="sUrl" placeholder="https://xxxx.supabase.co" value="${esc(SY.url||'')}"></label>
      <label>Supabase anon (public) key<input id="sKey" placeholder="eyJhbGciOi…" value="${esc(SY.key||'')}"></label>
-     <label>Sync code (same on all devices)<span class="srow"><input id="sCode" value="${esc(SY.code||'')}" placeholder="e.g. pradip-planner"><button class="ghost" id="sGen">Generate</button></span></label>
      <div class="srow"><button class="btn" id="syncConnect">Connect</button></div>
      <details><summary>First time? Set up the database (one-time)</summary><p>In Supabase: SQL Editor → New query → paste this → Run.</p><pre id="sqlTxt">${esc(SQL)}</pre><button class="ghost" id="copySql">Copy SQL</button></details>
      ${syncStatus.startsWith('Sync error')?`<p class="serr">${esc(syncStatus)}</p>`:''}`}</div>`:'';
@@ -692,9 +692,9 @@ document.getElementById('syncbox').addEventListener('click',async e=>{
   const id=e.target.id,msg=t=>{const m=document.getElementById('dataMsg');if(m)m.textContent=t};
   if(id==='sGen'){document.getElementById('sCode').value='planner-'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,8)}
   if(id==='copySql'){try{await navigator.clipboard.writeText(SQL);e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text above and copy it'}}
-  if(id==='syncConnect'){const u=normUrl(document.getElementById('sUrl').value),k=document.getElementById('sKey').value.trim(),c=document.getElementById('sCode').value.trim();
-    if(!/^https:\/\/.+/.test(u)||!k||!c){setStatus('Sync error: fill in all three fields');render();return}
-    SY={url:u,key:k,code:c};saveSY();setStatus('Connecting…');render();await pullNow(true,true);render()}
+  if(id==='syncConnect'){const u=normUrl(document.getElementById('sUrl').value),k=document.getElementById('sKey').value.trim();
+    if(!/^https:\/\/.+/.test(u)||!k){setStatus('Sync error: fill in both fields');render();return}
+    SY={url:u,key:k};saveSY();setStatus('Connecting…');render();await pullNow(true,true);render()}
   if(id==='syncNow'){setStatus('Syncing…');await pullNow(true)}
   if(id==='syncGet'){setStatus('Getting cloud copy…');await pullNow(true,true);render()}
   if(id==='syncPut'){S._ts=Date.now();lastJ=stateJSON();try{localStorage.setItem('planner-v2',JSON.stringify(S))}catch(err){}setStatus('Sending…');await pushNow()}
