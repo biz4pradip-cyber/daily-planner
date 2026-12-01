@@ -97,6 +97,8 @@ ul.notes{display:grid;gap:2px}
 .sbox .sendsite{letter-spacing:0;font-size:15px}
 .impbar{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;background:#2a1214;border-bottom:1px solid var(--acc);padding:14px max(5vw,16px);color:var(--ink)}
 .impbar b{display:block;font-size:17px}.impbar span{color:var(--mute);font-size:15px}
+.scode{margin:0;display:grid;gap:2px;color:var(--ink)!important;font-size:16px!important}.scode b{font:600 18px "JetBrains Mono",monospace;color:var(--acc)}.scode span{color:var(--mute);font-size:13px}
+.pver{text-align:center;color:var(--dim)!important}
 #syncbox{display:grid;gap:14px;margin-top:20px}#syncbox:empty{display:none}
 .sbox{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:10px}
 .sbox>b{font-size:17px}.sbox p{margin:0;color:var(--mute);font-size:15px}
@@ -614,6 +616,7 @@ dashEl.addEventListener('click',e=>{
 
 // ---------- cross-device sync (Supabase) + backup ----------
 const busySync=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest('#syncbox')&&a.tagName!=='BUTTON')};
+const PVER='Nov 30 · 9:05 PM';
 const HOSTED=!/claude/i.test(location.hostname);
 const SQL=`create table if not exists planner_state (
   id text primary key,
@@ -657,14 +660,16 @@ if(HOSTED){setInterval(()=>pullNow(false),10000);addEventListener('focus',()=>pu
 function syncBoxHTML(){
   const conn=syncOn();
   const sync=HOSTED?`<div class="sbox"><b>Sync across devices</b><p>Connect your free Supabase project so your phone and PC show the same tasks and ticks. Use the same three values on every device.</p>
-    ${conn?`<p class="sline"><span class="dot"></span><span id="syncStat">${esc(syncStatus)}</span></p><p class="smeta">Project: ${esc(SY.url)} · Sync code: <code>${esc(SY.code)}</code></p><div class="srow"><button class="ghost" id="syncNow">Sync now</button><button class="ghost" id="syncOff">Disconnect</button></div>`:
+    ${conn?`<p class="sline"><span class="dot"></span><span id="syncStat">${esc(syncStatus)}</span></p><p class="scode">Sync code: <b>${esc(SY.code)}</b><span>Must be exactly the same on your phone and laptop.</span></p><p class="smeta">Project: ${esc(normUrl(SY.url))}</p>
+     <div class="srow"><button class="ghost" id="syncNow">Sync now</button><button class="ghost" id="syncGet">Use the cloud copy on this device</button><button class="ghost" id="syncPut">Send this device's copy to the cloud</button><button class="ghost" id="syncOff">Disconnect</button></div>
+     <p class="smeta">Two devices showing different data? On the device with the copy you want to keep, press <b>Send this device's copy to the cloud</b>. Then on the other device press <b>Use the cloud copy on this device</b>.</p>`:
     `<label>Supabase project URL<input id="sUrl" placeholder="https://xxxx.supabase.co" value="${esc(SY.url||'')}"></label>
      <label>Supabase anon (public) key<input id="sKey" placeholder="eyJhbGciOi…" value="${esc(SY.key||'')}"></label>
      <label>Sync code (same on all devices)<span class="srow"><input id="sCode" value="${esc(SY.code||'')}" placeholder="e.g. pradip-planner"><button class="ghost" id="sGen">Generate</button></span></label>
      <div class="srow"><button class="btn" id="syncConnect">Connect</button></div>
      <details><summary>First time? Set up the database (one-time)</summary><p>In Supabase: SQL Editor → New query → paste this → Run.</p><pre id="sqlTxt">${esc(SQL)}</pre><button class="ghost" id="copySql">Copy SQL</button></details>
      ${syncStatus.startsWith('Sync error')?`<p class="serr">${esc(syncStatus)}</p>`:''}`}</div>`:'';
-  return `${sync}<div class="sbox"><b>Backup & move your data</b><p>${HOSTED?'Paste data copied from another copy of the planner to bring it here.':'Copy your data to move it into your hosted planner, or keep it as a backup.'}</p>
+  return `${sync}<p class="smeta pver">Planner version ${PVER}</p><div class="sbox"><b>Backup & move your data</b><p>${HOSTED?'Paste data copied from another copy of the planner to bring it here.':'Copy your data to move it into your hosted planner, or keep it as a backup.'}</p>
     <div class="srow">${!HOSTED?`<a class="btn sendsite" href="${SITE}" target="_blank" rel="noopener">Send my data to website ↗</a>`:''}<button class="ghost" id="copyData">Copy my data</button><button class="ghost" id="showImport">Import data</button></div>
     <div id="importBox" hidden><textarea id="importTxt" rows="4" placeholder="Paste copied planner data here"></textarea><div class="srow"><button class="btn" id="doImport">Replace with this data</button></div></div><p class="smeta" id="dataMsg"></p></div>`;
 }
@@ -691,6 +696,8 @@ document.getElementById('syncbox').addEventListener('click',async e=>{
     if(!/^https:\/\/.+/.test(u)||!k||!c){setStatus('Sync error: fill in all three fields');render();return}
     SY={url:u,key:k,code:c};saveSY();setStatus('Connecting…');render();await pullNow(true,true);render()}
   if(id==='syncNow'){setStatus('Syncing…');await pullNow(true)}
+  if(id==='syncGet'){setStatus('Getting cloud copy…');await pullNow(true,true);render()}
+  if(id==='syncPut'){S._ts=Date.now();lastJ=stateJSON();try{localStorage.setItem('planner-v2',JSON.stringify(S))}catch(err){}setStatus('Sending…');await pushNow()}
   if(id==='syncOff'){SY={};saveSY();setStatus('Not connected');render()}
   if(id==='copyData'){try{await navigator.clipboard.writeText(JSON.stringify(S));msg('Copied. Paste it into Import data on your other planner.')}catch(err){document.getElementById('importBox').hidden=false;document.getElementById('importTxt').value=JSON.stringify(S);msg('Copy the text in the box above.')}}
   if(id==='showImport'){const b=document.getElementById('importBox');b.hidden=!b.hidden}
