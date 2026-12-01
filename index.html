@@ -352,7 +352,8 @@ const today=new Date();today.setHours(0,0,0,0);
 const monday=new Date(today);monday.setDate(today.getDate()-((today.getDay()+6)%7));
 let sel=iso(today);
 let addingDay=null,adding=false,undoFn=null,toastT;
-const ed=()=>!S.locked;
+let editMode=false; // page always opens on the dashboard; Settings/pencil switches to editing for this visit
+const ed=()=>editMode;
 const CE=()=>ed()?' contenteditable="plaintext-only" spellcheck="false"':'';
 
 function weekDates(){return Array.from({length:7},(_,i)=>{const d=new Date(monday);d.setDate(monday.getDate()+i);return d}).filter(d=>!isWE(keyOf(d))||S.inc[keyOf(d)])}
@@ -587,11 +588,11 @@ attachDrag(document.getElementById('list'),()=>listFor(keyOf(selDate())));
 attachDrag(document.getElementById('wl-sat'),()=>S.sat);
 attachDrag(document.getElementById('wl-sun'),()=>S.sun);
 document.getElementById('setup').addEventListener('click',e=>{
-  if(e.target.closest('#unlockTop')){S.locked=false;render();return}
+  if(e.target.closest('#unlockTop')){editMode=true;render();return}
   const c=e.target.closest('[data-c]');if(c){S.acc=c.dataset.c;render()}
-  if(e.target.id==='finalize'){if(document.activeElement)document.activeElement.blur();S.locked=true;adding=false;render();window.scrollTo({top:0,behavior:'smooth'})}
+  if(e.target.id==='finalize'){if(document.activeElement)document.activeElement.blur();editMode=false;adding=false;render();window.scrollTo({top:0,behavior:'smooth'})}
 });
-document.getElementById('footBtn').addEventListener('click',e=>{if(e.target.id==='unlock'){S.locked=false;render()}});
+document.getElementById('footBtn').addEventListener('click',e=>{if(e.target.id==='unlock'){editMode=true;render()}});
 document.getElementById('addWrap').addEventListener('click',e=>{if(e.target.closest('#addBtn')){adding=true;render()}});
 document.addEventListener('keydown',e=>{
   if(isEditing(e)&&e.key==='Enter'){e.preventDefault();e.target.blur()}
@@ -618,7 +619,7 @@ const offDay=d=>isWE(keyOf(d))&&!S.inc[keyOf(d)];
 dashEl.addEventListener('click',e=>{
   if(isEditing(e))return;
   const t=e.target.closest('[data-dt]');if(t){dashTab=t.dataset.dt;render();return}
-  if(e.target.closest('#dSettings,#dEdit')){S.locked=false;render();window.scrollTo({top:0});return}
+  if(e.target.closest('#dSettings,#dEdit')){editMode=true;render();window.scrollTo({top:0});return}
   if(e.target.closest('#dPrev')){let d=addDays(selDate(),-1);while(offDay(d))d=addDays(d,-1);sel=iso(d);render();return}
   if(e.target.closest('#dNext')){let d=addDays(selDate(),1);while(offDay(d)&&iso(d)<iso(today))d=addDays(d,1);sel=iso(d)>iso(today)?iso(today):iso(d);render();return}
   const c=e.target.closest('[data-ds]');if(c){sel=c.dataset.ds;dashTab='today';render()}
@@ -626,7 +627,7 @@ dashEl.addEventListener('click',e=>{
 
 // ---------- cross-device sync (Supabase) + backup ----------
 const busySync=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest('#syncbox')&&a.tagName!=='BUTTON')};
-const PVER='Nov 30 · 9:25 PM';
+const PVER='Nov 30 · 9:35 PM';
 const HOSTED=!/claude/i.test(location.hostname);
 const SB_URL='https://rmelzdujpddjihyhabyn.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtZWx6ZHVqcGRkamloeWhhYnluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNDU3NzcsImV4cCI6MjExMTYyMTc3N30.2pc0nhGjCd_EGFqp6n6DrmoQIIhLyMDbg5rfdAldmvU';
