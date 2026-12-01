@@ -628,7 +628,8 @@ let syncStatus=SY.url?'Connecting…':'Not connected',pushT=null,pulling=false;
 const saveSY=()=>{try{localStorage.setItem('planner-sync',JSON.stringify(SY))}catch(e){}};
 const syncOn=()=>HOSTED&&SY.url&&SY.key&&SY.code;
 const H=()=>({apikey:SY.key,Authorization:'Bearer '+SY.key,'Content-Type':'application/json'});
-const base=()=>SY.url.replace(/\/+$/,'')+'/rest/v1/planner_state';
+const normUrl=u=>{u=String(u||'').trim();const m=u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);if(m)return 'https://'+m[1]+'.supabase.co';if(!/^https?:\/\//i.test(u))u='https://'+u;try{return new URL(u).origin}catch(e){return u.replace(/\/+$/,'')}};
+const base=()=>normUrl(SY.url)+'/rest/v1/planner_state';
 function setStatus(t){syncStatus=t;const el=document.getElementById('syncStat');if(el)el.textContent=t;const d=document.getElementById('dSync');if(d){d.textContent=t.startsWith('Synced')?'● SYNCED':t.startsWith('Sync error')?'● OFFLINE':'● SYNCING';d.className='dsync'+(t.startsWith('Sync error')?' bad':'')}}
 async function pushNow(){
   if(!syncOn())return;
@@ -684,7 +685,7 @@ document.getElementById('syncbox').addEventListener('click',async e=>{
   const id=e.target.id,msg=t=>{const m=document.getElementById('dataMsg');if(m)m.textContent=t};
   if(id==='sGen'){document.getElementById('sCode').value='planner-'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,8)}
   if(id==='copySql'){try{await navigator.clipboard.writeText(SQL);e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text above and copy it'}}
-  if(id==='syncConnect'){const u=document.getElementById('sUrl').value.trim(),k=document.getElementById('sKey').value.trim(),c=document.getElementById('sCode').value.trim();
+  if(id==='syncConnect'){const u=normUrl(document.getElementById('sUrl').value),k=document.getElementById('sKey').value.trim(),c=document.getElementById('sCode').value.trim();
     if(!/^https:\/\/.+/.test(u)||!k||!c){setStatus('Sync error: fill in all three fields');render();return}
     SY={url:u,key:k,code:c};saveSY();setStatus('Connecting…');render();await pullNow(true,true);render()}
   if(id==='syncNow'){setStatus('Syncing…');await pullNow(true)}
