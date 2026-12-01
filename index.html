@@ -621,6 +621,7 @@ const SQL=`create table if not exists planner_state (
   updated_at timestamptz not null default now()
 );
 alter table planner_state enable row level security;
+drop policy if exists "planner owner" on planner_state;
 create policy "planner owner" on planner_state for all to anon using (true) with check (true);`;
 let SY={};try{SY=JSON.parse(localStorage.getItem('planner-sync'))||{}}catch(e){}
 let syncStatus=SY.url?'Connecting…':'Not connected',pushT=null,pulling=false;
