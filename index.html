@@ -155,6 +155,10 @@ body.dashmode{background:radial-gradient(900px 500px at 15% 0%,color-mix(in srgb
 .lfoot hr{margin:56px 0 36px}
 .lbtns{display:flex;gap:12px;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;gap:14px;background:#1a181a;border:1px solid #ffffff14;color:#d4d4d8;border-radius:40px;padding:18px 30px;font:800 clamp(15px,1.5vw,20px) Inter,sans-serif;letter-spacing:.1em;cursor:pointer;min-height:52px}
+.lbtns.jump{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lbtns.jump .pill{justify-content:center;padding:16px 10px}
+.pill.on{background:var(--acc);border-color:var(--acc);color:#fff}
+@media(max-width:600px){.lbtns.jump .pill{font-size:13px;letter-spacing:.06em;padding:14px 6px}}
 .pill:hover{border-color:var(--acc);color:#fff}
 .rt{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
 .who{flex:1 1 auto;min-width:min-content;overflow-wrap:normal;word-break:keep-all;font-size:clamp(28px,3vw,44px)!important;outline-offset:6px}
@@ -404,14 +408,14 @@ function renderDash(){
     body=`<main class="dgrid one"><section class="dc"><div class="lt"><div><h2>HISTORY</h2><p class="sub">${weeks.length>1?'LAST '+weeks.length+' WEEKS':'THIS WEEK'} • TAP A DAY TO OPEN IT</p></div></div><hr>
       <ul class="weeks">${weeks.map(w=>`<li><div class="wk"><b>WEEK ${w.n}</b><span>${fmtD(w.m)} – ${fmtD(addDays(w.m,6))}</span></div><div class="mini">${chartHTML(w.ws,sel)}</div><div class="wpct"><b>${w.ws.pct}<small>%</small></b><span>${w.ws.dn}/${w.ws.tot} DONE</span></div></li>`).join('')}</ul>${weeks.length<2?'<p class="hnote">Past weeks will show up here as you use the planner.</p>':''}</section></main>`;
   }else{
-    const lead=isT?'TODAY':isY?'YESTERDAY':fmtD(sd);
+    const isTm=sel===iso(addDays(today,1)),lead=isT?'TODAY':isY?'YESTERDAY':isTm?'TOMORROW':fmtD(sd);
     const rows=!l?`<li class="drest"><b>Day off</b>${NAMES[k]} is a rest day. Recover and reset.</li>`:!l.length?`<li class="drest"><b>No tasks</b>Nothing planned for ${NAMES[k]}.</li>`:l.map(t=>{const it=t.items||[],sdn=it.filter(x=>done.includes(x.id)).length,op=open.has(t.id),dn=done.includes(t.id);
       return `<li class="task dtask${dn?' done':''}${op?' open':''}" data-id="${t.id}"><div class="row"><button class="circ" data-act="tick" aria-label="Mark ${esc(t.name)} ${dn?'not done':'done'}">${dn?CHECK:''}</button><div class="nm"><span class="name" data-act="tick">${esc(t.name)}</span>${when(t)?`<span class="when">${when(t)}</span>`:''}</div>${it.length?`<span class="cnt${sdn===it.length?' full':''}">${sdn}/${it.length}</span>`:''}${it.length?`<button class="chev" data-act="open" aria-expanded="${op}" aria-label="Details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>`:''}</div>${op?detHTML(t,done,false):''}</li>`}).join('');
     const st=ws.tot&&ws.dn===ws.tot?'WEEK COMPLETE':ws.dn?'IN PROGRESS':'NOT STARTED';
     body=`<main class="dgrid">
       <section class="dc left"><div class="lt"><div><h2>${lead} <em>${NAMES[k].toUpperCase()}</em></h2><p class="sub">WEEK ${wk} • ${isT?'TASK LIST':fmtD(sd)}</p></div><button class="pen" id="dEdit" aria-label="Edit template" title="Edit template">${PEN}</button></div><hr>
         <ul class="dlist">${rows}</ul>
-        <div class="lfoot"><hr><div class="lbtns"><button class="pill" id="dPrev">${ARW('m15 6-6 6 6 6')}VIEW ${isT?'YESTERDAY':'PREVIOUS DAY'}</button>${isT?'':`<button class="pill" id="dNext">${iso(addDays(sd,1))===tdy?'VIEW TODAY':'NEXT DAY'}${ARW('m9 6 6 6-6 6')}</button>`}</div></div></section>
+        <div class="lfoot"><hr><div class="lbtns jump" role="group" aria-label="Choose day">${[[-1,'YESTERDAY'],[0,'TODAY'],[1,'TOMORROW']].map(([n,l])=>`<button class="pill${sel===iso(addDays(today,n))?' on':''}" data-jump="${n}" aria-pressed="${sel===iso(addDays(today,n))}">${l}</button>`).join('')}</div></div></section>
       <section class="dc right"><div class="rt"><h2 class="who" data-t="who"${CEd}>${esc(S.text.who)}</h2><div class="eff"><b>${ws.pct}<small>%</small></b><span>EFFICIENCY</span></div></div>
         <p class="sub">WEEK ${wk} • WEEKLY PROGRESS</p>
         <div class="stats"><div><span>TOTAL TASKS</span><b>${ws.tot}</b></div><div><span>COMPLETED TASKS</span><b class="red">${ws.dn}</b></div></div>
@@ -624,6 +628,7 @@ dashEl.addEventListener('click',e=>{
   if(isEditing(e))return;
   const t=e.target.closest('[data-dt]');if(t){dashTab=t.dataset.dt;render();return}
   if(e.target.closest('#dSettings,#dEdit')){editMode=true;render();window.scrollTo({top:0});return}
+  const jb=e.target.closest('[data-jump]');if(jb){sel=iso(addDays(today,+jb.dataset.jump));render();return}
   if(e.target.closest('#dPrev')){let d=addDays(selDate(),-1);while(offDay(d))d=addDays(d,-1);sel=iso(d);render();return}
   if(e.target.closest('#dNext')){let d=addDays(selDate(),1);while(offDay(d)&&iso(d)<iso(today))d=addDays(d,1);sel=iso(d)>iso(today)?iso(today):iso(d);render();return}
   const c=e.target.closest('[data-ds]');if(c){sel=c.dataset.ds;dashTab='today';render()}
@@ -631,7 +636,7 @@ dashEl.addEventListener('click',e=>{
 
 // ---------- cross-device sync (Supabase) + backup ----------
 const busySync=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest('#syncbox')&&a.tagName!=='BUTTON')};
-const PVER='Nov 30 · 9:45 PM';
+const PVER='Nov 30 · 9:50 PM';
 const HOSTED=!/claude/i.test(location.hostname);
 const SB_URL='https://rmelzdujpddjihyhabyn.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtZWx6ZHVqcGRkamloeWhhYnluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNDU3NzcsImV4cCI6MjExMTYyMTc3N30.2pc0nhGjCd_EGFqp6n6DrmoQIIhLyMDbg5rfdAldmvU';
