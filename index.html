@@ -99,6 +99,14 @@ ul.notes{display:grid;gap:2px}
 .impbar b{display:block;font-size:17px}.impbar span{color:var(--mute);font-size:15px}
 .scode{margin:0;display:grid;gap:2px;color:var(--ink)!important;font-size:16px!important}.scode b{font:600 18px "JetBrains Mono",monospace;color:var(--acc)}.scode span{color:var(--mute);font-size:13px}
 .pver{text-align:center;color:var(--dim)!important}
+#gate{position:fixed;inset:0;z-index:20;background:rgba(8,6,7,.92);display:grid;place-items:center;padding:16px;backdrop-filter:blur(6px)}
+.gcard{width:min(440px,100%);background:#151314;border:1px solid #ffffff18;border-radius:28px;padding:28px;display:grid;gap:14px;box-shadow:0 30px 80px #000a}
+.gcard h2{margin:0;font:400 28px/1.1 "Archivo Black",Inter,sans-serif;text-transform:uppercase}
+.gcard p{margin:0;color:var(--mute)}.gcard .gerr{color:var(--acc)}
+.gcard input{font:18px Inter,sans-serif;background:#0b0b0d;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px}
+.gcard input:focus{border-color:var(--acc);outline:0}
+.gcard .btn{min-height:50px;font-size:16px}
+.glink{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:14px Inter,sans-serif;padding:8px;justify-self:center}
 #syncbox{display:grid;gap:14px;margin-top:20px}#syncbox:empty{display:none}
 .sbox{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:10px}
 .sbox>b{font-size:17px}.sbox p{margin:0;color:var(--mute);font-size:15px}
@@ -458,6 +466,7 @@ function renderInner(){
   if(noteFocus){noteFocus=false;const ni=document.querySelector('.nin');if(ni)ni.focus()}
   if(focusSub){const [fi,fk]=focusSub.split('|');const si=document.querySelector(`.task[data-id="${fi}"] .subin[data-k="${fk}"]`);focusSub=null;if(si)si.focus()}
   document.getElementById('syncbox').innerHTML=ed()&&!busySync()?syncBoxHTML():document.getElementById('syncbox').innerHTML;if(!ed())document.getElementById('syncbox').innerHTML='';
+  renderGate();
   const dm=!ed();document.getElementById('dash').hidden=!dm;document.getElementById('wrap').hidden=dm;document.body.classList.toggle('dashmode',dm);if(dm)renderDash();
   save();
 }
@@ -616,63 +625,78 @@ dashEl.addEventListener('click',e=>{
 
 // ---------- cross-device sync (Supabase) + backup ----------
 const busySync=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest('#syncbox')&&a.tagName!=='BUTTON')};
-const PVER='Nov 30 · 9:15 PM';
+const PVER='Nov 30 · 9:30 PM';
 const HOSTED=!/claude/i.test(location.hostname);
-const SQL=`create table if not exists planner_state (
-  id text primary key,
-  data jsonb not null,
-  updated_at timestamptz not null default now()
-);
-alter table planner_state enable row level security;
-drop policy if exists "planner owner" on planner_state;
-create policy "planner owner" on planner_state for all to anon using (true) with check (true);
-grant usage on schema public to anon;
-grant select, insert, update on public.planner_state to anon;`;
-let SY={};try{SY=JSON.parse(localStorage.getItem('planner-sync'))||{}}catch(e){}
-let syncStatus=SY.url?'Connecting…':'Not connected',pushT=null,pulling=false;
-const saveSY=()=>{try{localStorage.setItem('planner-sync',JSON.stringify(SY))}catch(e){}};
-const SYNC_ID='main';
-const syncOn=()=>HOSTED&&SY.url&&SY.key;
-const H=()=>({apikey:SY.key,Authorization:'Bearer '+SY.key,'Content-Type':'application/json'});
-const normUrl=u=>{u=String(u||'').trim();const m=u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);if(m)return 'https://'+m[1]+'.supabase.co';if(!/^https?:\/\//i.test(u))u='https://'+u;try{return new URL(u).origin}catch(e){return u.replace(/\/+$/,'')}};
-const base=()=>normUrl(SY.url)+'/rest/v1/planner_state';
+const SB_URL='https://rmelzdujpddjihyhabyn.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtZWx6ZHVqcGRkamloeWhhYnluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNDU3NzcsImV4cCI6MjExMTYyMTc3N30.2pc0nhGjCd_EGFqp6n6DrmoQIIhLyMDbg5rfdAldmvU';
+let PIN='';try{PIN=localStorage.getItem('planner-pin')||''}catch(e){}
+let noSync=false;try{noSync=sessionStorage.getItem('planner-nosync')==='1'}catch(e){}
+let syncStatus='Not connected',pushT=null,pulling=false,hasPin=null,gateMsg='',gateKey='',keepLocal=false;
+const savePin=p=>{PIN=p;try{p?localStorage.setItem('planner-pin',p):localStorage.removeItem('planner-pin')}catch(e){}};
+const syncOn=()=>HOSTED&&!!PIN;
+async function rpc(fn,args){const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});const t=await r.text();if(!r.ok)throw new Error(r.status+' '+t.slice(0,120));return t?JSON.parse(t):null}
+const now12=()=>new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
 function setStatus(t){syncStatus=t;const el=document.getElementById('syncStat');if(el)el.textContent=t;const d=document.getElementById('dSync');if(d){d.textContent=t.startsWith('Synced')?'● SYNCED':t.startsWith('Sync error')?'● OFFLINE':'● SYNCING';d.className='dsync'+(t.startsWith('Sync error')?' bad':'')}}
+function pinFail(res){
+  if(res.reason==='bad_pin'||res.reason==='no_pin'){savePin('');hasPin=res.reason!=='no_pin';gateMsg=res.reason==='bad_pin'?'That PIN didn’t match. Try again.':'';render()}
+  else if(res.reason==='locked'){gateMsg='Too many wrong tries. Wait 15 minutes, then try again.';savePin('');render()}
+  setStatus('Sync error: '+res.reason);
+}
 async function pushNow(){
   if(!syncOn())return;
-  try{const r=await fetch(base(),{method:'POST',headers:{...H(),Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:SYNC_ID,data:S,updated_at:new Date(S._ts||Date.now()).toISOString()})});
-    if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,120));setStatus('Synced '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))}
+  try{const res=await rpc('planner_save',{p_pin:PIN,p_data:S,p_ts:new Date(S._ts||Date.now()).toISOString()});if(!res||!res.ok){pinFail(res||{});return}setStatus('Synced '+now12())}
   catch(e){setStatus('Sync error: '+e.message)}
 }
 function schedulePush(){if(!syncOn())return;clearTimeout(pushT);setStatus('Saving…');pushT=setTimeout(pushNow,700)}
 const busy=()=>{const a=document.activeElement;return a&&(a.isContentEditable||a.tagName==='INPUT'||a.tagName==='TEXTAREA')};
 async function pullNow(first,adopt){
   if(!syncOn()||pulling)return;pulling=true;
-  try{const r=await fetch(base()+'?id=eq.'+SYNC_ID+'&select=data,updated_at',{headers:H()});
-    if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,120));
-    const rows=await r.json(),row=rows[0];
-    if(!row){await pushNow();return}
-    const rts=Date.parse(row.updated_at)||0;
-    if(adopt||rts>(S._ts||0)+500){if(busy()&&!first)return;S=row.data;S._ts=rts;lastJ=stateJSON();try{localStorage.setItem('planner-v2',JSON.stringify(S))}catch(e){}render()}
-    else if((S._ts||0)>rts+500)await pushNow();
-    setStatus('Synced '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));
+  try{const res=await rpc('planner_load',{p_pin:PIN});if(!res||!res.ok){pinFail(res||{});return}
+    if(!res.data){pulling=false;await pushNow();return}
+    const rts=Date.parse(res.updated_at)||0;
+    if(adopt||rts>(S._ts||0)+500){if(busy()&&!first&&!adopt)return;S=res.data;S._ts=rts;lastJ=stateJSON();try{localStorage.setItem('planner-v2',JSON.stringify(S))}catch(e){}render()}
+    else if((S._ts||0)>rts+500){pulling=false;await pushNow()}
+    setStatus('Synced '+now12());
   }catch(e){setStatus('Sync error: '+e.message)}finally{pulling=false}
 }
 if(HOSTED){setInterval(()=>pullNow(false),10000);addEventListener('focus',()=>pullNow(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullNow(false)})}
+async function checkPinStatus(){if(!HOSTED||PIN||noSync)return;try{const r=await rpc('planner_status');hasPin=!!(r&&r.has_pin)}catch(e){hasPin='error';gateMsg='Can’t reach your sync database right now ('+e.message+').'}renderGate()}
+function renderGate(){
+  let g=document.getElementById('gate');
+  const show=HOSTED&&!PIN&&!noSync;
+  if(!show){if(g)g.remove();gateKey='';return}
+  const key=String(hasPin)+'|'+gateMsg;if(g&&key===gateKey)return;gateKey=key;
+  if(!g){g=document.createElement('div');g.id='gate';document.body.appendChild(g)}
+  const create=hasPin===false;
+  g.innerHTML=`<form class="gcard" id="gateForm"><h2>${create?'Create your planner PIN':'Enter your planner PIN'}</h2>
+    <p>${hasPin===null?'Checking your sync database…':create?'Your planner syncs between your devices. Choose a PIN (4+ characters). Each new browser asks for it once.':'This browser isn’t connected yet. Enter your PIN once and it will load your planner and stay in sync.'}</p>
+    ${hasPin===null||hasPin==='error'?'':`<input id="gPin" type="password" inputmode="text" autocomplete="current-password" placeholder="PIN" minlength="4" required>${create?'<input id="gPin2" type="password" placeholder="Type the PIN again" minlength="4" required>':''}<button class="btn" type="submit">${create?'Create PIN and sync':'Unlock and sync'}</button>`}
+    ${gateMsg?`<p class="gerr">${esc(gateMsg)}</p>`:''}
+    <button type="button" class="glink" id="gSkip">Use this browser without sync</button></form>`;
+  const pi=g.querySelector('#gPin');if(pi)pi.focus();
+}
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='gateForm')return;e.preventDefault();
+  const p=document.getElementById('gPin').value.trim(),p2=document.getElementById('gPin2');
+  if(p.length<4){gateMsg='Use at least 4 characters.';renderGate();return}
+  if(p2&&p2.value.trim()!==p){gateMsg='The two PINs don’t match.';renderGate();return}
+  try{
+    if(hasPin===false){const r=await rpc('planner_set_pin',{p_pin:p});if(!r.ok&&r.reason!=='already_set'){gateMsg='Could not set the PIN: '+r.reason;renderGate();return}}
+    savePin(p);gateMsg='';renderGate();setStatus('Connecting…');
+    await pullNow(true,!keepLocal);keepLocal=false;render();
+  }catch(err){gateMsg='Sync error: '+err.message;renderGate()}
+});
+document.addEventListener('click',e=>{if(e.target.id==='gSkip'){noSync=true;try{sessionStorage.setItem('planner-nosync','1')}catch(err){}renderGate()}});
 function syncBoxHTML(){
-  const conn=syncOn();
-  const sync=HOSTED?`<div class="sbox"><b>Sync across devices</b><p>Connect your free Supabase project so your phone and PC show the same tasks and ticks. Use the same two values on every device.</p>
-    ${conn?`<p class="sline"><span class="dot"></span><span id="syncStat">${esc(syncStatus)}</span></p><p class="scode">Connected<span>Every device connected to this Supabase project shares one copy.</span></p><p class="smeta">Project: ${esc(normUrl(SY.url))}</p>
-     <div class="srow"><button class="ghost" id="syncNow">Sync now</button><button class="ghost" id="syncGet">Use the cloud copy on this device</button><button class="ghost" id="syncPut">Send this device's copy to the cloud</button><button class="ghost" id="syncOff">Disconnect</button></div>
-     <p class="smeta">Two devices showing different data? On the device with the copy you want to keep, press <b>Send this device's copy to the cloud</b>. Then on the other device press <b>Use the cloud copy on this device</b>.</p>`:
-    `<label>Supabase project URL<input id="sUrl" placeholder="https://xxxx.supabase.co" value="${esc(SY.url||'')}"></label>
-     <label>Supabase anon (public) key<input id="sKey" placeholder="eyJhbGciOi…" value="${esc(SY.key||'')}"></label>
-     <div class="srow"><button class="btn" id="syncConnect">Connect</button></div>
-     <details><summary>First time? Set up the database (one-time)</summary><p>In Supabase: SQL Editor → New query → paste this → Run.</p><pre id="sqlTxt">${esc(SQL)}</pre><button class="ghost" id="copySql">Copy SQL</button></details>
-     ${syncStatus.startsWith('Sync error')?`<p class="serr">${esc(syncStatus)}</p>`:''}`}</div>`:'';
+  const sync=HOSTED?`<div class="sbox"><b>Sync across devices</b>
+    ${syncOn()?`<p class="sline"><span class="dot"></span><span id="syncStat">${esc(syncStatus)}</span></p><p class="scode">Connected<span>Every browser that enters your PIN shares one copy of your planner.</span></p>
+     <div class="srow"><button class="ghost" id="syncNow">Sync now</button><button class="ghost" id="syncGet">Use the cloud copy on this device</button><button class="ghost" id="syncPut">Send this device's copy to the cloud</button><button class="ghost" id="syncOff">Forget PIN on this browser</button></div>`
+    :`<p>This browser isn't syncing.</p><div class="srow"><button class="btn" id="syncStart">Connect with my PIN</button></div>`}</div>`:'';
   return `${sync}<p class="smeta pver">Planner version ${PVER}</p><div class="sbox"><b>Backup & move your data</b><p>${HOSTED?'Paste data copied from another copy of the planner to bring it here.':'Copy your data to move it into your hosted planner, or keep it as a backup.'}</p>
     <div class="srow">${!HOSTED?`<a class="btn sendsite" href="${SITE}" target="_blank" rel="noopener">Send my data to website ↗</a>`:''}<button class="ghost" id="copyData">Copy my data</button><button class="ghost" id="showImport">Import data</button></div>
     <div id="importBox" hidden><textarea id="importTxt" rows="4" placeholder="Paste copied planner data here"></textarea><div class="srow"><button class="btn" id="doImport">Replace with this data</button></div></div><p class="smeta" id="dataMsg"></p></div>`;
 }
+
 // ---------- one-click transfer: Claude version -> hosted site ----------
 const SITE='https://biz4pradip-cyber.github.io/daily-planner/';
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -685,29 +709,25 @@ function importBanner(){
   const b=document.createElement('div');b.className='impbar';
   b.innerHTML='<div><b>Bring in your planner data?</b><span>This replaces the tasks, routines and ticks on this device with the copy from your Claude planner.</span></div><div class="srow"><button class="btn" id="impYes">Import my data</button><button class="ghost" id="impNo">Cancel</button></div>';
   document.body.prepend(b);
-  b.addEventListener('click',e=>{if(e.target.id==='impYes'){S=pendingImport;S._ts=Date.now();lastJ='';pendingImport=null;b.remove();render();const t=document.getElementById('toastMsg');toast('Your data was imported.',null)}if(e.target.id==='impNo'){pendingImport=null;b.remove()}});
+  b.addEventListener('click',e=>{if(e.target.id==='impYes'){S=pendingImport;S._ts=Date.now();lastJ='';keepLocal=true;pendingImport=null;b.remove();render();const t=document.getElementById('toastMsg');toast('Your data was imported.',null)}if(e.target.id==='impNo'){pendingImport=null;b.remove()}});
 }
 
 document.getElementById('syncbox').addEventListener('click',async e=>{
   const id=e.target.id,msg=t=>{const m=document.getElementById('dataMsg');if(m)m.textContent=t};
-  if(id==='sGen'){document.getElementById('sCode').value='planner-'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,8)}
-  if(id==='copySql'){try{await navigator.clipboard.writeText(SQL);e.target.textContent='Copied'}catch(err){e.target.textContent='Select the text above and copy it'}}
-  if(id==='syncConnect'){const u=normUrl(document.getElementById('sUrl').value),k=document.getElementById('sKey').value.trim();
-    if(!/^https:\/\/.+/.test(u)||!k){setStatus('Sync error: fill in both fields');render();return}
-    SY={url:u,key:k};saveSY();setStatus('Connecting…');render();await pullNow(true,true);render()}
   if(id==='syncNow'){setStatus('Syncing…');await pullNow(true)}
   if(id==='syncGet'){setStatus('Getting cloud copy…');await pullNow(true,true);render()}
   if(id==='syncPut'){S._ts=Date.now();lastJ=stateJSON();try{localStorage.setItem('planner-v2',JSON.stringify(S))}catch(err){}setStatus('Sending…');await pushNow()}
-  if(id==='syncOff'){SY={};saveSY();setStatus('Not connected');render()}
+  if(id==='syncOff'){savePin('');setStatus('Not connected');render()}
+  if(id==='syncStart'){noSync=false;try{sessionStorage.removeItem('planner-nosync')}catch(err){}hasPin=null;render();checkPinStatus()}
   if(id==='copyData'){try{await navigator.clipboard.writeText(JSON.stringify(S));msg('Copied. Paste it into Import data on your other planner.')}catch(err){document.getElementById('importBox').hidden=false;document.getElementById('importTxt').value=JSON.stringify(S);msg('Copy the text in the box above.')}}
   if(id==='showImport'){const b=document.getElementById('importBox');b.hidden=!b.hidden}
-  if(id==='doImport'){try{const d=JSON.parse(document.getElementById('importTxt').value);if(!d||!Array.isArray(d.template))throw 0;S=d;S._ts=Date.now();lastJ='';render();msg('Imported.')}catch(err){msg('That does not look like planner data.')}}
+  if(id==='doImport'){try{const d=JSON.parse(document.getElementById('importTxt').value);if(!d||!Array.isArray(d.template))throw 0;S=d;S._ts=Date.now();lastJ='';keepLocal=true;render();msg('Imported.')}catch(err){msg('That does not look like planner data.')}}
 });
 
 document.getElementById('undo').onclick=()=>{if(undoFn)undoFn();undoFn=null;document.getElementById('toast').classList.remove('show')};
 render();
 importBanner();
-if(syncOn())pullNow(true);
+if(syncOn())pullNow(true);else checkPinStatus();
 }
 </script>
 </body>
