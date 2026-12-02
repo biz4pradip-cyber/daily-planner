@@ -1,8 +1,15 @@
-# Daily Planner — v1.0
+# Daily Planner — v1.1
 
 A personal daily planner with weekday, Saturday and Sunday routines, a daily dashboard and weekly progress, synced across devices.
 
 **Live site:** https://biz4pradip-cyber.github.io/daily-planner/ (short link: https://tinyurl.com/gp-planner)
+
+## New in v1.1 — Night review
+- **Tonight's review** card on the dashboard: mark whether you kept yesterday's fix (Kept it / Not yet), pick the task that slipped most, write your fix ("When ___, I will ___") and save. Saving also ticks your "Night review" task.
+- **Today's fix** appears the next day right under the task that slipped.
+- Tasks are grouped into **Morning · Day · Evening · Night** sections by start time, each with an editable subtitle. A task's section can be set by hand in its details.
+- Progress card shows the selected day's completion; History lists recent night reviews.
+- Green accent option, matching the "Right Routine" design.
 
 ## Features in v1.0
 
