@@ -93,7 +93,10 @@ ul.notes{display:grid;gap:2px}
 .lockbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px 10px 10px 18px;margin-bottom:16px;color:var(--mute);font-size:15px}
 .lockbar .btn{display:inline-flex;align-items:center;gap:8px}
 .we{gap:22px}
-.rcol{display:grid;gap:28px;align-content:start}
+.rcol{display:grid;gap:28px;align-content:start;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;scrollbar-width:none}
+.rcol::-webkit-scrollbar{display:none}
+@media(max-width:1000px){.dgrid:not(.one){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.rcol .dc{padding:22px;border-radius:28px}.rcol .eff b{font-size:52px}.rcol .who{font-size:26px!important}.rcol .stats{margin:24px 0}.rcol .chart{height:220px;gap:6px}.rcol .col .dl{font-size:12px}.rcol .col .pl{font-size:11px}}
+@media(max-width:760px){.dgrid:not(.one){grid-template-columns:minmax(0,1fr)}.rcol{position:static;max-height:none;overflow:visible}}
 .sech{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:18px 4px -4px;flex-wrap:wrap}
 .sech:first-child{margin-top:0}
 .sech span{font:800 14px Inter,sans-serif;letter-spacing:.22em;color:var(--acc)}
@@ -225,7 +228,7 @@ body.dashmode{background:radial-gradient(900px 500px at 15% 0%,color-mix(in srgb
 .dnav .dtabs{margin:0 auto}
 .dnav .settings{margin-left:0}
 @media(max-width:1000px){.dnav .dtabs{order:3;flex-basis:100%;margin:6px 0 0}.dnav .settings{margin-left:auto}}
-@media(max-width:1000px){.dgrid{grid-template-columns:minmax(0,1fr)}.dnav{grid-template-columns:auto 1fr auto;margin-bottom:32px}.dtabs{grid-column:1/-1;grid-row:2;justify-self:stretch}.dtabs button{flex:1}}
+@media(max-width:1000px){.dgrid{gap:20px}.dnav{grid-template-columns:auto 1fr auto;margin-bottom:32px}.dtabs{grid-column:1/-1;grid-row:2;justify-self:stretch}.dtabs button{flex:1}}
 @media(max-width:600px){.dc{border-radius:28px;padding:22px 16px}.dtask{padding:8px 10px}.dtask .row{gap:10px}.dtask .name{font-size:17px}.circ{width:30px;height:30px}.pen{width:56px;height:56px}.weeks li{grid-template-columns:1fr auto}.weeks .mini{grid-column:1/-1;grid-row:2}.chart{height:240px;gap:6px}.dtabs button{padding:12px 10px;font-size:15px}.settings{letter-spacing:.1em;font-size:13px}.dc hr{margin:24px 0}.stats{margin:32px 0}}
 
 .dsec .dhead{display:flex;align-items:center;gap:14px;background:linear-gradient(180deg,#1c1c1f,#151517);border:1px solid var(--line);border-radius:20px;padding:22px 24px}
