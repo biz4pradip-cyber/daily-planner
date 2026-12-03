@@ -97,6 +97,7 @@ ul.notes{display:grid;gap:2px}
 .tbday .k{margin:0;font:700 11px "JetBrains Mono",monospace;letter-spacing:.15em;color:var(--acc)}
 .tbday .f{margin:0;font-size:17px;line-height:1.4}
 .tbday .n{margin:0;font-size:13px;color:var(--mute)}
+.tbday .nrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px}
 .tbnight{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--acc);color:var(--onacc,#0e0e10);border:0;border-radius:18px;padding:18px 20px;margin-bottom:18px;text-align:left;cursor:pointer;font:inherit}
 .tbnight b{display:block;font:800 17px Inter,sans-serif;letter-spacing:0}
 .tbnight em{display:block;font-style:normal;font-size:15px;font-weight:500;margin-top:4px}
@@ -575,7 +576,7 @@ function renderDash(){
       :night?(rvS&&rvS.savedAt
         ?`<button class="tbnight done" data-dt="review"><span><b>${isT?'Tonight’s':isY?'Yesterday’s':fmtD(sd)+'’s'} review · Done ✓</b><em>Tomorrow’s fix${rvS.slipName?' · '+esc(rvS.slipName):''}: ${esc(rvS.fix||'')}</em></span><i>EDIT</i></button>`
         :`<button class="tbnight" data-dt="review"><span><b>${isT?'Tonight’s':isY?'Yesterday’s':fmtD(sd)+'’s'} review · ${fmt(rt?rt.time:'21:30')}</b><em>${rvMins} min · Look back, fix one thing, let go</em></span><i>START</i></button>`)
-      :`<div class="tbday">${pv&&pv.fix?`<p class="k">TODAY’S FIX · ${esc((pv.slipName||'').toUpperCase())}</p><p class="f">${esc(pv.fix)}</p>`:`<p class="k">NO FIX YET</p>`}<p class="n">Night review opens here at ${fmt(rt?rt.time:'21:30')}</p></div>`;
+      :`<div class="tbday">${pv&&pv.fix?`<p class="k">TODAY’S FIX · ${esc((pv.slipName||'').toUpperCase())}</p><p class="f">${esc(pv.fix)}</p>`:`<p class="k">NO FIX YET</p>`}<div class="nrow"><p class="n">Night review at ${fmt(rt?rt.time:'21:30')}</p><button class="ropen" data-dt="review">${rvS&&rvS.savedAt?'EDIT REVIEW':'OPEN REVIEW'}</button></div></div>`;
     const rvSaved=(S.reviews||{})[sel],rvTitle=isT?'TONIGHT’S REVIEW':isY?'YESTERDAY’S REVIEW':fmtD(sd)+' REVIEW';
     const review=isTm||sel>tdy?'':`<button class="dc rvlink" data-dt="review"><span><b>${rvTitle}</b><em>${rvSaved&&rvSaved.savedAt?'✓ Saved'+(rvSaved.slipName?' · '+esc(rvSaved.slipName):''):rWhen.replace(' · ',' · 3 steps · ').replace(/(\d+) MIN/,'$1 min')}</em></span><i>${rvSaved&&rvSaved.savedAt?'EDIT':'OPEN'}</i></button>`;
     body=`<main class="dgrid">
