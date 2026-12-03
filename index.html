@@ -134,6 +134,9 @@ ul.notes{display:grid;gap:2px}
 .nrrow{margin:0;font-size:16px}.nrrow span{font:500 13px "JetBrains Mono",monospace;color:var(--acc);display:inline-block;min-width:52px}
 .nrsave{min-height:56px;border-radius:99px;border:0;background:var(--acc);color:var(--onacc,#fff);font:900 16px Inter,sans-serif;letter-spacing:.06em;cursor:pointer}
 .nrsave:disabled{opacity:.4;cursor:not-allowed}
+.kr{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.clrfix{background:none;border:1px solid #3f3f46;color:var(--mute);border-radius:99px;padding:6px 14px;min-height:34px;font:600 12px Inter,sans-serif;cursor:pointer;flex:none}
+.clrfix:hover{border-color:#e5484d;color:#fff}
 .nrundo{border-top:1px solid #232326;padding-top:20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .nrundo p{margin:0;color:var(--mute);font-size:14px}.nrundo b{color:var(--ink)}
 .nrundo .ghost{border-color:#5a2a2c;color:#f4a3a6}.nrundo .ghost:hover{border-color:#e5484d;color:#fff}
@@ -494,7 +497,7 @@ const CHIPS=[{n:'Purpose',q:'Did I know why I was doing it?',ex:'e.g. When I sta
  {n:'Mind',q:'Calm and careful, or rushed and careless?',ex:'e.g. When I start, I will breathe slowly, no phone'}];
 function rvFocus(ds){ // the fix that applies on day ds = the review saved the day before
   const [y,m,d]=ds.split('-').map(Number),pd=iso(addDays(new Date(y,m-1,d),-1)),p=(S.reviews||{})[pd];
-  return p&&p.fix?{task:p.slip,name:p.slipName||'',fix:p.fix}:null}
+  return p&&p.fix&&!p.cleared?{task:p.slip,name:p.slipName||'',fix:p.fix}:null}
 function rvStreak(ds,f){let n=0,dt=(()=>{const [y,m,d]=ds.split('-').map(Number);return new Date(y,m-1,d)})();
   for(let i=0;i<60;i++){const g=rvFocus(iso(dt));if(!g||g.fix!==f.fix||g.name!==f.name)break;n++;dt=addDays(dt,-1)}return n}
 function rvKept5(ds){const [y,m,d]=ds.split('-').map(Number);let k=0,n=0;for(let i=0;i<5;i++){const r=(S.reviews||{})[iso(addDays(new Date(y,m-1,d),-i))];if(r&&r.kept!=null){n++;if(r.kept===true)k++}}return {k,n}}
@@ -518,10 +521,10 @@ function reviewHTML(){
   return `<main class="nr">
     <div class="nrtop"><button class="nrback" data-dt="today" aria-label="Back to dashboard"><span class="nrarrow"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg></span>BACK</button></div>
     <h1 class="nrh">NIGHT <em>REVIEW</em>${isT?'':`<small>${NAMES[keyOf(sd)].toUpperCase()} · ${fmtD(sd)}</small>`}</h1>
-    ${f?`<section class="nrs"><p class="nrk">FOCUS · ${esc((f.name||'').toUpperCase())}${streak?` · DAY ${streak}`:''}</p><p class="nrfix">${esc(f.fix)}</p><p class="nrq">Did I do it ${isT?'today':'that day'}?</p>
+    ${f?`<section class="nrs"><div class="kr"><p class="nrk">FOCUS · ${esc((f.name||'').toUpperCase())}${streak?` · DAY ${streak}`:''}</p><button class="clrfix" data-clearfix="${iso(addDays(sd,-1))}">Clear today’s fix</button></div><p class="nrfix">${esc(f.fix)}</p><p class="nrq">Did I do it ${isT?'today':'that day'}?</p>
       <div class="nrg2"><button class="nrbig${D.kept==='yes'?' on':''}" data-rk="kept" data-rv="yes">Kept it</button><button class="nrbig${D.kept==='no'?' on amber':''}" data-rk="kept" data-rv="no">Not yet</button></div>
       ${ks&&ks.n?`<p class="nrmono">Kept ${ks.k} of last ${ks.n} review${ks.n>1?'s':''}</p>`:''}</section>`
-     :`<section class="nrs"><p class="nrk">FIRST REVIEW</p><p class="nrfix">Pick one task to improve tomorrow.</p></section>`}
+     :`<section class="nrs"><p class="nrk">${Object.keys(S.reviews||{}).length?'NO FIX TODAY':'FIRST REVIEW'}</p><p class="nrfix">Pick one task to improve tomorrow.</p></section>`}
     ${!first&&D.kept==='yes'?`<section class="nrs bt"><p class="nrt">Good. What next?</p><div class="nrg3">${opt('choice','same','Keep same','Still building the habit')}${opt('choice','next','Next step','Do this task a bit better')}${opt('choice','new','New task','This one is a habit now')}</div></section>`:''}
     ${!first&&D.kept==='no'?`<section class="nrs bt"><p class="nrt">That’s okay. Struggle is the work.</p><div class="nrg2">${opt('choice','repeat','Try again','Same fix tomorrow')}${opt('choice','smaller','Make it smaller','Easier, or a clearer moment')}</div></section>`:''}
     ${choice==='new'||choice==='first'?`<section class="nrs${first?'':' bt'}"><label class="nrl">Which task to work on next?<select id="rvTask"><option value="">Pick a task</option>${pickList.map(t=>`<option value="${t.id}"${D.newTask===t.id?' selected':''}>${esc(t.name)}</option>`).join('')}</select></label></section>`:''}
@@ -552,7 +555,7 @@ function renderDash(){
       ${(()=>{const rs=Object.entries(S.reviews||{}).filter(([,r])=>r.savedAt).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,14);return rs.length?`<hr><h3 class="hh">NIGHT REVIEWS</h3><ul class="rlist">${rs.map(([d,r])=>{const [y,m,dd]=d.split('-').map(Number),dt=new Date(y,m-1,dd);return `<li data-ds="${d}"><b>${NAMES[keyOf(dt)].slice(0,3).toUpperCase()} ${fmtD(dt)}</b><span>${r.slipName?'Slipped: '+esc(r.slipName):'Nothing slipped'}</span><span>${r.fix?'Fix: '+esc(r.fix):''}</span><i>${r.kept===true?'✓ Kept previous fix':r.kept===false?'✗ Previous fix not yet':''}</i></li>`}).join('')}</ul>`:''})()}</section></main>`;
   }else{
     const isTm=sel===iso(addDays(today,1)),lead=isT?'TODAY':isY?'YESTERDAY':isTm?'TOMORROW':fmtD(sd);
-    const rv=(S.reviews||{})[sel]||{},prevDs=iso(addDays(sd,-1)),pv=(S.reviews||{})[prevDs]||null,dr=rvDraft[sel]||{};
+    const rv=(S.reviews||{})[sel]||{},prevDs=iso(addDays(sd,-1)),pv=((r=>r&&!r.cleared?r:null))((S.reviews||{})[prevDs]),dr=rvDraft[sel]||{};
     const fixFor=t=>pv&&pv.fix&&(pv.slip===t.id||(pv.slipName&&pv.slipName===t.name));
     const nextFor=t=>rv.savedAt&&rv.fix&&(rv.slip===t.id||(rv.slipName&&rv.slipName===t.name));
     const fixPlaced=l&&pv&&pv.fix&&l.some(fixFor);
@@ -575,7 +578,7 @@ function renderDash(){
       :night?(rvS&&rvS.savedAt
         ?`<button class="tbnight done" data-dt="review"><span><b>${isT?'TONIGHT’S':isY?'YESTERDAY’S':fmtD(sd)} REVIEW · DONE ✓</b><em>Tomorrow’s fix${rvS.slipName?' · '+esc(rvS.slipName):''}: ${esc(rvS.fix||'')}</em></span><i>EDIT</i></button>`
         :`<button class="tbnight" data-dt="review"><span><b>${isT?'TONIGHT’S':isY?'YESTERDAY’S':fmtD(sd)} REVIEW · ${fmt(rt?rt.time:'21:30')}</b><em>3 min · Look back, fix one thing, let go</em></span><i>START</i></button>`)
-      :`<div class="tbday">${pv&&pv.fix?`<p class="k">TODAY’S FIX · ${esc((pv.slipName||'').toUpperCase())}</p><p class="f">${esc(pv.fix)}</p>`:`<p class="k">NO FIX YET</p>`}<p class="n">Night review opens here at ${fmt(rt?rt.time:'21:30')}</p></div>`;
+      :`<div class="tbday">${pv&&pv.fix?`<div class="kr"><p class="k">TODAY’S FIX · ${esc((pv.slipName||'').toUpperCase())}</p><button class="clrfix" data-clearfix="${prevDs}">Clear</button></div><p class="f">${esc(pv.fix)}</p>`:`<p class="k">NO FIX YET</p>`}<p class="n">Night review opens here at ${fmt(rt?rt.time:'21:30')}</p></div>`;
     const rvSaved=(S.reviews||{})[sel],rvTitle=isT?'TONIGHT’S REVIEW':isY?'YESTERDAY’S REVIEW':fmtD(sd)+' REVIEW';
     const review=isTm||sel>tdy?'':`<button class="dc rvlink" data-dt="review"><span><b>${rvTitle}</b><em>${rvSaved&&rvSaved.savedAt?'✓ Saved'+(rvSaved.slipName?' · '+esc(rvSaved.slipName):''):rWhen.replace(' · ',' · 3 steps · ').replace(/(\d+) MIN/,'$1 min')}</em></span><i>${rvSaved&&rvSaved.savedAt?'EDIT':'OPEN'}</i></button>`;
     body=`<main class="dgrid">
@@ -799,6 +802,9 @@ dashEl.addEventListener('click',e=>{
     else if(k==='choice'){if(D.choice!==v){D.choice=v;D.chip='';D.fix='';if(v!=='new')D.newTask=''}}
     else if(k==='chip'){D.chip=D.chip===v?'':v}
     render();return}
+  const cf=e.target.closest('[data-clearfix]');
+  if(cf){const pd=cf.dataset.clearfix,r=(S.reviews||{})[pd];if(!r)return;r.cleared=true;delete rvDraft[sel];render();
+    toast('Today’s fix cleared.',()=>{delete r.cleared;delete rvDraft[sel];render()});return}
   if(e.target.closest('#nrUndo')){
     if(rvUndoArm!==sel){rvUndoArm=sel;render();setTimeout(()=>{if(rvUndoArm){rvUndoArm=null;render()}},5000);return}
     rvUndoArm=null;const old=S.reviews[sel],ds=sel,sd=selDate();delete S.reviews[ds];delete rvDraft[ds];
