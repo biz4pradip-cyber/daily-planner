@@ -98,7 +98,7 @@ ul.notes{display:grid;gap:2px}
 .tbday .f{margin:0;font-size:17px;line-height:1.4}
 .tbday .n{margin:0;font-size:13px;color:var(--mute)}
 .tbnight{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--acc);color:var(--onacc,#0e0e10);border:0;border-radius:18px;padding:18px 20px;margin-bottom:18px;text-align:left;cursor:pointer;font:inherit}
-.tbnight b{display:block;font:900 13px Inter,sans-serif;letter-spacing:.18em}
+.tbnight b{display:block;font:800 17px Inter,sans-serif;letter-spacing:0}
 .tbnight em{display:block;font-style:normal;font-size:15px;font-weight:500;margin-top:4px}
 .tbnight i{flex:none;font-style:normal;background:#0e0e10;color:#fff;border-radius:99px;padding:12px 20px;font:900 13px Inter,sans-serif;letter-spacing:.08em}
 .tbnight.done{background:#0d0b0c;border:1px solid var(--acc);color:var(--ink)}.tbnight.done b{color:var(--acc)}.tbnight.done i{background:var(--acc);color:var(--onacc,#0e0e10)}
@@ -569,12 +569,12 @@ function renderDash(){
     const rt=l&&l.find(t=>/review/i.test(t.name)&&t.time),rWhen=rt?fmt(rt.time)+(rt.end?' · '+Math.max(1,(toMin(rt.end)-toMin(rt.time)))+' MIN':''):'BEFORE BED';
     const slipSel=dr.slip??rv.slip??'',fixVal=dr.fix??rv.fix??'';
     const rvMin=rt?toMin(rt.time):1290,nowD=new Date(),nowMin=nowD.getHours()*60+nowD.getMinutes();
-    const night=isT?nowMin>=rvMin-30:sel<tdy;
+    const night=isT?nowMin>=rvMin-30:sel<tdy,rvMins=rt&&rt.end?Math.max(1,toMin(rt.end)-toMin(rt.time)):3;
     const rvS=(S.reviews||{})[sel];
     const topBanner=!l||isTm||sel>tdy?(isTm&&rvS&&rvS.fix?`<div class="tbday"><p class="k">TOMORROW’S FIX · ${esc((rvS.slipName||'').toUpperCase())}</p><p class="f">${esc(rvS.fix)}</p></div>`:'')
       :night?(rvS&&rvS.savedAt
-        ?`<button class="tbnight done" data-dt="review"><span><b>${isT?'TONIGHT’S':isY?'YESTERDAY’S':fmtD(sd)} REVIEW · DONE ✓</b><em>Tomorrow’s fix${rvS.slipName?' · '+esc(rvS.slipName):''}: ${esc(rvS.fix||'')}</em></span><i>EDIT</i></button>`
-        :`<button class="tbnight" data-dt="review"><span><b>${isT?'TONIGHT’S':isY?'YESTERDAY’S':fmtD(sd)} REVIEW · ${fmt(rt?rt.time:'21:30')}</b><em>3 min · Look back, fix one thing, let go</em></span><i>START</i></button>`)
+        ?`<button class="tbnight done" data-dt="review"><span><b>${isT?'Tonight’s':isY?'Yesterday’s':fmtD(sd)+'’s'} review · Done ✓</b><em>Tomorrow’s fix${rvS.slipName?' · '+esc(rvS.slipName):''}: ${esc(rvS.fix||'')}</em></span><i>EDIT</i></button>`
+        :`<button class="tbnight" data-dt="review"><span><b>${isT?'Tonight’s':isY?'Yesterday’s':fmtD(sd)+'’s'} review · ${fmt(rt?rt.time:'21:30')}</b><em>${rvMins} min · Look back, fix one thing, let go</em></span><i>START</i></button>`)
       :`<div class="tbday">${pv&&pv.fix?`<p class="k">TODAY’S FIX · ${esc((pv.slipName||'').toUpperCase())}</p><p class="f">${esc(pv.fix)}</p>`:`<p class="k">NO FIX YET</p>`}<p class="n">Night review opens here at ${fmt(rt?rt.time:'21:30')}</p></div>`;
     const rvSaved=(S.reviews||{})[sel],rvTitle=isT?'TONIGHT’S REVIEW':isY?'YESTERDAY’S REVIEW':fmtD(sd)+' REVIEW';
     const review=isTm||sel>tdy?'':`<button class="dc rvlink" data-dt="review"><span><b>${rvTitle}</b><em>${rvSaved&&rvSaved.savedAt?'✓ Saved'+(rvSaved.slipName?' · '+esc(rvSaved.slipName):''):rWhen.replace(' · ',' · 3 steps · ').replace(/(\d+) MIN/,'$1 min')}</em></span><i>${rvSaved&&rvSaved.savedAt?'EDIT':'OPEN'}</i></button>`;
