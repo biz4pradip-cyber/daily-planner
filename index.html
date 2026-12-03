@@ -93,6 +93,36 @@ ul.notes{display:grid;gap:2px}
 .lockbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px 10px 10px 18px;margin-bottom:16px;color:var(--mute);font-size:15px}
 .lockbar .btn{display:inline-flex;align-items:center;gap:8px}
 .we{gap:22px}
+.rvlink{display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left;cursor:pointer;color:var(--ink);border-color:color-mix(in srgb,var(--acc) 55%,transparent)!important;padding:24px 28px!important;font:inherit;width:100%}
+.rvlink b{display:block;font:800 15px Inter,sans-serif;letter-spacing:.2em;color:var(--acc)}
+.rvlink em{display:block;font-style:normal;color:#d4d4d8;font-size:15px;margin-top:6px}
+.rvlink i{font-style:normal;background:var(--acc);color:var(--onacc,#fff);border-radius:99px;padding:12px 20px;font:900 13px Inter,sans-serif;letter-spacing:.08em;flex:none}
+.nr{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+.nrback{align-self:flex-start;background:none;border:0;color:var(--mute);font:700 12px "JetBrains Mono",monospace;letter-spacing:.15em;display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;padding:0}
+.nrh{margin:0;font:400 36px/1 "Archivo Black",Inter,sans-serif}.nrh em{font-style:normal;color:var(--acc)}.nrh small{display:block;font:700 13px Inter,sans-serif;letter-spacing:.15em;color:var(--mute);margin-top:10px}
+.nrs{display:flex;flex-direction:column;gap:14px}.nrs.bt{border-top:1px solid #232326;padding-top:28px}
+.nrk{margin:0;font:700 11px "JetBrains Mono",monospace;letter-spacing:.15em;color:var(--mute)}.nrk.acc{color:var(--acc)}
+.nrfix{margin:0;font-size:20px;line-height:1.4;font-weight:500}.nrfix.sm{font-size:18px}
+.nrq{margin:0;color:var(--mute);font-size:14px}.nrt{margin:0;font-size:17px;font-weight:700}
+.nrmono{margin:0;font:500 12px "JetBrains Mono",monospace;color:var(--mute)}
+.nrtask{margin:0;color:#d4d4d8}.nrtask b{color:#fff}
+.nrg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.nrg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nrbig{min-height:52px;border-radius:99px;border:1px solid #3f3f46;background:transparent;color:#d4d4d8;font:700 16px Inter,sans-serif;cursor:pointer}
+.nrbig.on{background:var(--acc);border:2px solid var(--acc);color:var(--onacc,#fff)}.nrbig.on.amber{background:#F2B544;border-color:#F2B544;color:#0e0e10}
+.nropt{min-height:64px;padding:8px 12px;border-radius:16px;border:1px solid #3f3f46;background:transparent;color:#d4d4d8;text-align:left;cursor:pointer;font:inherit}
+.nropt b{display:block;font-size:15px}.nropt span{font-size:12px}
+.nropt.on{background:var(--acc);border:2px solid var(--acc);color:var(--onacc,#fff)}
+.nrchips{display:flex;flex-wrap:wrap;gap:8px}
+.nrchip{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid #3f3f46;background:transparent;color:#d4d4d8;font:14px Inter,sans-serif;cursor:pointer}
+.nrchip.on{background:var(--acc);border:2px solid var(--acc);color:var(--onacc,#fff)}
+.nrl{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}
+.nr select,.nr input{min-height:52px;padding:10px 14px;border-radius:12px;border:1px solid #3f3f46;background:#141416;color:#f4f4f5;font:16px Inter,sans-serif;width:100%}
+.nr select:focus,.nr input:focus{border-color:var(--acc);outline:0}
+.nrrow{margin:0;font-size:16px}.nrrow span{font:500 13px "JetBrains Mono",monospace;color:var(--acc);display:inline-block;min-width:52px}
+.nrsave{min-height:56px;border-radius:99px;border:0;background:var(--acc);color:var(--onacc,#fff);font:900 16px Inter,sans-serif;letter-spacing:.06em;cursor:pointer}
+.nrsave:disabled{opacity:.4;cursor:not-allowed}
+.nrnote{margin:-12px 0 0;text-align:center;color:var(--mute);font-size:14px}
+@media(max-width:520px){.nrg3{grid-template-columns:minmax(0,1fr)}}
 .rcol{display:grid;gap:28px;align-content:start;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;scrollbar-width:none}
 .rcol::-webkit-scrollbar{display:none}
 @media(max-width:1000px){.dgrid:not(.one){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.rcol .dc{padding:22px;border-radius:28px}.rcol .eff b{font-size:52px}.rcol .who{font-size:26px!important}.rcol .stats{margin:24px 0}.rcol .chart{height:220px;gap:6px}.rcol .col .dl{font-size:12px}.rcol .col .pl{font-size:11px}}
@@ -438,6 +468,57 @@ function chartHTML(ws,selDs){
   return `<div class="chart" style="--n:${ws.days.length}">${ws.days.map(x=>{const h=x.rest?18:30+70*x.tot/max,p=x.tot?Math.round(x.dn/x.tot*100):0;
     return `<button class="col${x.ds===selDs?' sel':''}${x.ds===iso(today)?' now':''}" data-ds="${x.ds}" aria-label="${NAMES[x.k]}: ${x.rest?'day off':p+'% done'}"><span class="pl">${x.rest?'OFF':p+'%'}</span><span class="trk" style="height:${h}%"><i style="height:${p}%"></i></span><span class="dl">${NAMES[x.k].slice(0,3).toUpperCase()}</span></button>`}).join('')}</div>`;
 }
+// ---------- Night Review page ----------
+const AMBER='#F2B544';
+const CHIPS=[{n:'Purpose',q:'Did I know why I was doing it?',ex:'e.g. When I start, I will remind myself why it matters'},
+ {n:'Amount',q:'Right time, money and energy, no waste?',ex:'e.g. When I start, I will set a 10-minute timer'},
+ {n:'Method',q:'Was I prepared, and did I do it the right way?',ex:'e.g. The night before, I will lay out what I need'},
+ {n:'Quality',q:'How well was it done?',ex:'e.g. When I do it, I will give it full attention for 5 minutes'},
+ {n:'Mind',q:'Calm and careful, or rushed and careless?',ex:'e.g. When I start, I will breathe slowly, no phone'}];
+function rvFocus(ds){ // the fix that applies on day ds = the review saved the day before
+  const [y,m,d]=ds.split('-').map(Number),pd=iso(addDays(new Date(y,m-1,d),-1)),p=(S.reviews||{})[pd];
+  return p&&p.fix?{task:p.slip,name:p.slipName||'',fix:p.fix}:null}
+function rvStreak(ds,f){let n=0,dt=(()=>{const [y,m,d]=ds.split('-').map(Number);return new Date(y,m-1,d)})();
+  for(let i=0;i<60;i++){const g=rvFocus(iso(dt));if(!g||g.fix!==f.fix||g.name!==f.name)break;n++;dt=addDays(dt,-1)}return n}
+function rvKept5(ds){const [y,m,d]=ds.split('-').map(Number);let k=0,n=0;for(let i=0;i<5;i++){const r=(S.reviews||{})[iso(addDays(new Date(y,m-1,d),-i))];if(r&&r.kept!=null){n++;if(r.kept===true)k++}}return {k,n}}
+function reviewHTML(){
+  const sd=selDate(),ds=sel,isT=ds===iso(today),f=rvFocus(ds),saved=(S.reviews||{})[ds];
+  const D=rvDraft[ds]=rvDraft[ds]||(saved?{kept:saved.kept===true?'yes':saved.kept===false?'no':'',choice:saved.choice||'',newTask:saved.choice==='new'||saved.choice==='first'?saved.slip:'',chip:saved.chip||'',fix:['same','repeat'].includes(saved.choice)?'':(saved.fix||''),saved:true}:{});
+  const tmK=keyOf(addDays(sd,1)),tmList=dayTasks(tmK)||[],pickList=(tmList.length?tmList:(dayTasks(keyOf(sd))||[])).filter(t=>!/review/i.test(t.name));
+  const first=!f, choice=first?'first':D.choice;
+  const newT=pickList.find(t=>t.id===D.newTask)||null;
+  const fixTaskName=(choice==='new'||choice==='first')?(newT?newT.name:''):(f?f.name:'');
+  const needChip=choice==='next'||((choice==='new'||choice==='first')&&newT);
+  const fixSame=choice==='same'||choice==='repeat';
+  const fixEdit=choice==='smaller'||(needChip&&D.chip);
+  let wait='';
+  if(!first&&!D.kept)wait='Tap Kept it or Not yet first.';else if(!choice)wait='Choose an option above.';else if((choice==='new'||choice==='first')&&!newT)wait='Pick the task above.';else if(needChip&&!D.chip)wait='Tap what to improve above.';
+  const chipObj=CHIPS.find(c=>c.n===D.chip);
+  const canSave=!wait&&(fixSame||(D.fix||'').trim());
+  const opt=(k,v,t,s,cls='')=>`<button class="nropt${D[k]===v?' on'+(cls?' '+cls:''):''}" data-rk="${k}" data-rv="${v}" aria-pressed="${D[k]===v}"><b>${t}</b><span>${s}</span></button>`;
+  const ks=f?rvKept5(ds):null,streak=f?rvStreak(ds,f):0;
+  const tmSorted=tmList.slice().sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')).slice(0,3);
+  return `<main class="nr">
+    <button class="nrback" data-dt="today"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>DASHBOARD</button>
+    <h1 class="nrh">NIGHT <em>REVIEW</em>${isT?'':`<small>${NAMES[keyOf(sd)].toUpperCase()} · ${fmtD(sd)}</small>`}</h1>
+    ${f?`<section class="nrs"><p class="nrk">FOCUS · ${esc((f.name||'').toUpperCase())}${streak?` · DAY ${streak}`:''}</p><p class="nrfix">${esc(f.fix)}</p><p class="nrq">Did I do it ${isT?'today':'that day'}?</p>
+      <div class="nrg2"><button class="nrbig${D.kept==='yes'?' on':''}" data-rk="kept" data-rv="yes">Kept it</button><button class="nrbig${D.kept==='no'?' on amber':''}" data-rk="kept" data-rv="no">Not yet</button></div>
+      ${ks&&ks.n?`<p class="nrmono">Kept ${ks.k} of last ${ks.n} review${ks.n>1?'s':''}</p>`:''}</section>`
+     :`<section class="nrs"><p class="nrk">FIRST REVIEW</p><p class="nrfix">Pick one task to improve tomorrow.</p></section>`}
+    ${!first&&D.kept==='yes'?`<section class="nrs bt"><p class="nrt">Good. What next?</p><div class="nrg3">${opt('choice','same','Keep same','Still building the habit')}${opt('choice','next','Next step','Do this task a bit better')}${opt('choice','new','New task','This one is a habit now')}</div></section>`:''}
+    ${!first&&D.kept==='no'?`<section class="nrs bt"><p class="nrt">That’s okay. Struggle is the work.</p><div class="nrg2">${opt('choice','repeat','Try again','Same fix tomorrow')}${opt('choice','smaller','Make it smaller','Easier, or a clearer moment')}</div></section>`:''}
+    ${choice==='new'||choice==='first'?`<section class="nrs${first?'':' bt'}"><label class="nrl">Which task to work on next?<select id="rvTask"><option value="">Pick a task</option>${pickList.map(t=>`<option value="${t.id}"${D.newTask===t.id?' selected':''}>${esc(t.name)}</option>`).join('')}</select></label></section>`:''}
+    ${needChip?`<section class="nrs"><p class="nrq">What to improve on ${esc(fixTaskName)}?</p><div class="nrchips">${CHIPS.map(c=>`<button class="nrchip${D.chip===c.n?' on':''}" data-rk="chip" data-rv="${c.n}" aria-pressed="${D.chip===c.n}">${c.n}</button>`).join('')}</div>${chipObj?`<p class="nrmono">${chipObj.q}</p>`:''}</section>`:''}
+    <section class="nrs bt"><p class="nrk acc">TOMORROW’S FIX</p><p class="nrtask">Task: <b>${esc(fixTaskName||'—')}</b></p>
+      ${wait?`<p class="nrq">${wait}</p>`:''}
+      ${!wait&&fixSame?`<p class="nrfix sm">${esc(f.fix)}</p><p class="nrmono">Same fix as today</p>`:''}
+      ${!wait&&fixEdit?`<input id="rvFix" aria-label="Tomorrow's fix" value="${esc(D.fix||'')}" placeholder="${esc(choice==='smaller'?'e.g. When '+(f?f.name:'it')+' starts, I will do just 2 minutes':(chipObj?chipObj.ex:'When ___, I will ___'))}" autocomplete="off"><p class="nrmono">Write it as: When ___, I will ___</p>`:''}</section>
+    <section class="nrs bt"><p class="nrk">TOMORROW STARTS WITH</p>${tmSorted.length?tmSorted.map(t=>`<p class="nrrow"><span>${t.time?fmt(t.time).replace(' AM','').replace(' PM',''):'—'}</span>${esc(t.name)}</p>`).join(''):`<p class="nrq">Rest day.</p>`}</section>
+    <button class="nrsave" id="nrSave"${canSave?'':' disabled'}>${saved&&D.saved?'SAVED ✓':'SAVE'}</button>
+    <p class="nrnote">${esc(S.text.rvNote??'Let go. Rest on OM.')}</p>
+  </main>`;
+}
+
 function renderDash(){
   const el=document.getElementById('dash'),sd=selDate(),k=keyOf(sd),tdy=iso(today),isT=sel===tdy,isY=sel===iso(addDays(today,-1));
   const mon=mondayOf(sd),wk=isoWeek(sd),ws=weekStats(mon),l=dayTasks(k),done=doneSet(sel);
@@ -445,7 +526,8 @@ function renderDash(){
     <div class="dtabs" role="group" aria-label="View"><button data-dt="today" aria-pressed="${dashTab==='today'}">TODAY</button><button data-dt="history" aria-pressed="${dashTab==='history'}">HISTORY</button></div>
     <button class="settings" id="dSettings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>SETTINGS</button>${HOSTED&&PIN?`<button class="settings" id="dLock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>LOCK</button>`:''}${!HOSTED?`<a class="sendsite" href="${SITE}" target="_blank" rel="noopener">SEND MY DATA TO WEBSITE ↗</a>`:''}${syncOn()?`<span id="dSync" class="dsync">● ${syncStatus.startsWith('Synced')?'SYNCED':syncStatus.startsWith('Sync error')?'OFFLINE':'SYNCING'}</span>`:''}</header>`;
   let body;
-  if(dashTab==='history'){
+  if(dashTab==='review'){body=reviewHTML()}
+  else if(dashTab==='history'){
     const [sy,sm,sdd]=S.since.split('-').map(Number),first=mondayOf(new Date(sy,sm-1,sdd));const weeks=[0,1,2,3,4,5,6,7].map(i=>addDays(mondayOf(today),-7*i)).filter(m=>m>=first).map(m=>({m,n:isoWeek(m),ws:weekStats(m)}));
     body=`<main class="dgrid one"><section class="dc"><div class="lt"><div><h2>HISTORY</h2><p class="sub">${weeks.length>1?'LAST '+weeks.length+' WEEKS':'THIS WEEK'} • TAP A DAY TO OPEN IT</p></div></div><hr>
       <ul class="weeks">${weeks.map(w=>`<li><div class="wk"><b>WEEK ${w.n}</b><span>${fmtD(w.m)} – ${fmtD(addDays(w.m,6))}</span></div><div class="mini">${chartHTML(w.ws,sel)}</div><div class="wpct"><b>${w.ws.pct}<small>%</small></b><span>${w.ws.dn}/${w.ws.tot} DONE</span></div></li>`).join('')}</ul>${weeks.length<2?'<p class="hnote">Past weeks will show up here as you use the planner.</p>':''}
@@ -468,13 +550,8 @@ function renderDash(){
     const dayTot=l?l.length:0,dayDn=l?l.filter(t=>done.includes(t.id)).length:0,dayPct=dayTot?Math.round(dayDn/dayTot*100):0;
     const rt=l&&l.find(t=>/review/i.test(t.name)&&t.time),rWhen=rt?fmt(rt.time)+(rt.end?' · '+Math.max(1,(toMin(rt.end)-toMin(rt.time)))+' MIN':''):'BEFORE BED';
     const slipSel=dr.slip??rv.slip??'',fixVal=dr.fix??rv.fix??'';
-    const review=isTm||sel>tdy?`<section class="dc review muted"><h3>${isTm?'TOMORROW’S':fmtD(sd)} REVIEW</h3><p class="rmeta">Opens on the night itself.</p></section>`:
-      `<section class="dc review" id="rvCard"><h3>${isT?'TONIGHT’S REVIEW':isY?'YESTERDAY’S REVIEW':fmtD(sd)+' REVIEW'}</h3><p class="rmeta">${rWhen}</p>
-        ${pv&&pv.fix?`<div class="pfix"><span>${isT?'YESTERDAY’S':'PREVIOUS DAY’S'} FIX${pv.slipName?' · '+esc(pv.slipName.toUpperCase()):''}</span><p>${esc(pv.fix)}</p><div class="srow"><button class="kbtn${rv.kept===true?' on':''}" data-kept="1">Kept it</button><button class="kbtn${rv.kept===false?' on':''}" data-kept="0">Not yet</button></div></div>`:''}
-        <label>Which task slipped most ${isT?'today':'that day'}?<select id="rvSlip"><option value="">Pick a task</option>${(l||[]).map(t=>`<option value="${t.id}"${slipSel===t.id?' selected':''}>${esc(t.name)}</option>`).join('')}<option value="none"${slipSel==='none'?' selected':''}>Nothing slipped</option></select></label>
-        <label>Your fix<input id="rvFix" placeholder="When ___, I will ___" value="${esc(fixVal)}" autocomplete="off"></label>
-        <div class="rfoot"><span data-t="rvNote"${CEd}>${esc(S.text.rvNote??'Let go. Rest on OM.')}</span><button class="btn" id="rvSave">${rv.savedAt?'Update review':'Save review'}</button></div>
-        ${rv.savedAt?`<p class="rsaved">✓ Saved ${new Date(rv.savedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}${rv.fix&&rv.slipName?` · Your fix shows on <b>${esc(rv.slipName)}</b> ${isT?'tomorrow':'the next day'}`:''}</p>`:''}</section>`;
+    const rvSaved=(S.reviews||{})[sel],rvTitle=isT?'TONIGHT’S REVIEW':isY?'YESTERDAY’S REVIEW':fmtD(sd)+' REVIEW';
+    const review=isTm||sel>tdy?'':`<button class="dc rvlink" data-dt="review"><span><b>${rvTitle}</b><em>${rvSaved&&rvSaved.savedAt?'✓ Saved'+(rvSaved.slipName?' · '+esc(rvSaved.slipName):''):rWhen.replace(' · ',' · 3 steps · ').replace(/(\d+) MIN/,'$1 min')}</em></span><i>${rvSaved&&rvSaved.savedAt?'EDIT':'OPEN'}</i></button>`;
     body=`<main class="dgrid">
       <section class="dc left"><div class="lt"><div><h2>${lead} <em>${NAMES[k].toUpperCase()}</em></h2><p class="sub">WEEK ${wk} • ${isT?`<span data-t="routine"${CEd}>${esc(S.text.routine??'RIGHT ROUTINE')}</span>`:fmtD(sd)}</p></div><button class="pen" id="dEdit" aria-label="Edit template" title="Edit template">${PEN}</button></div><hr>
         <ul class="dlist">${rows}</ul>
@@ -687,6 +764,26 @@ document.querySelectorAll('.seg>div,.sunopt>div').forEach(b=>b.addEventListener(
 const dashEl=document.getElementById('dash');
 dashEl.addEventListener('click',listClick);
 // ---------- nightly review ----------
+dashEl.addEventListener('click',e=>{
+  const o=e.target.closest('[data-rk]');
+  if(o){const D=rvDraft[sel]=rvDraft[sel]||{},k=o.dataset.rk,v=o.dataset.rv;D.saved=false;
+    if(k==='kept'){if(D.kept!==v){D.kept=v;D.choice='';D.chip='';D.fix=''}}
+    else if(k==='choice'){if(D.choice!==v){D.choice=v;D.chip='';D.fix='';if(v!=='new')D.newTask=''}}
+    else if(k==='chip'){D.chip=D.chip===v?'':v}
+    render();return}
+  if(e.target.closest('#nrSave')){
+    const D=rvDraft[sel]||{},f=rvFocus(sel),first=!f,choice=first?'first':D.choice;
+    const sd=selDate(),tm=dayTasks(keyOf(addDays(sd,1)))||[],pool=tm.length?tm:(dayTasks(keyOf(sd))||[]);
+    let task,name,fix;
+    if(choice==='new'||choice==='first'){const t=pool.find(x=>x.id===D.newTask);task=t&&t.id;name=t&&t.name}else{task=f.task;name=f.name}
+    fix=(choice==='same'||choice==='repeat')?f.fix:(D.fix||'').trim();
+    if(!name||!fix)return;
+    S.reviews=S.reviews||{};S.reviews[sel]={kept:first?null:D.kept==='yes',choice,chip:D.chip||'',slip:task||'',slipName:name,fix,savedAt:Date.now()};
+    const d=doneSet(sel);for(const x of (dayTasks(keyOf(sd))||[]))if(/review/i.test(x.name)&&!d.includes(x.id))d.push(x.id);
+    D.saved=true;render();toast('Review saved. Tomorrow’s fix will show on '+name+'.',null);return}
+});
+dashEl.addEventListener('change',e=>{if(e.target.id==='rvTask'){const D=rvDraft[sel]=rvDraft[sel]||{};D.newTask=e.target.value;D.chip='';D.saved=false;render()}});
+dashEl.addEventListener('input',e=>{if(e.target.id==='rvFix'){const D=rvDraft[sel]=rvDraft[sel]||{};D.fix=e.target.value;D.saved=false;const b=document.getElementById('nrSave');if(b){b.disabled=!e.target.value.trim();b.textContent='SAVE'}}});
 dashEl.addEventListener('input',e=>{if(e.target.id==='rvFix'){(rvDraft[sel]=rvDraft[sel]||{}).fix=e.target.value}});
 dashEl.addEventListener('change',e=>{if(e.target.id==='rvSlip'){(rvDraft[sel]=rvDraft[sel]||{}).slip=e.target.value}});
 dashEl.addEventListener('click',e=>{
@@ -705,7 +802,7 @@ dashEl.addEventListener('click',e=>{
 const offDay=d=>isWE(keyOf(d))&&!S.inc[keyOf(d)];
 dashEl.addEventListener('click',e=>{
   if(isEditing(e))return;
-  const t=e.target.closest('[data-dt]');if(t){dashTab=t.dataset.dt;render();return}
+  const t=e.target.closest('[data-dt]');if(t){dashTab=t.dataset.dt;render();window.scrollTo({top:0});return}
   if(e.target.closest('#dSettings,#dEdit')){editMode=true;render();window.scrollTo({top:0});return}
   const jb=e.target.closest('[data-jump]');if(jb){sel=iso(addDays(today,+jb.dataset.jump));render();return}
   if(e.target.closest('#dPrev')){let d=addDays(selDate(),-1);while(offDay(d))d=addDays(d,-1);sel=iso(d);render();return}
@@ -715,7 +812,7 @@ dashEl.addEventListener('click',e=>{
 
 // ---------- cross-device sync (Supabase) + backup ----------
 const busySync=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest('#syncbox')&&a.tagName!=='BUTTON')};
-const PVER='v1.1 · Dec 1, 2026';
+const PVER='v1.2 · Dec 3, 2026';
 const HOSTED=!/claude/i.test(location.hostname);
 const SB_URL='https://rmelzdujpddjihyhabyn.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtZWx6ZHVqcGRkamloeWhhYnluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNDU3NzcsImV4cCI6MjExMTYyMTc3N30.2pc0nhGjCd_EGFqp6n6DrmoQIIhLyMDbg5rfdAldmvU';
