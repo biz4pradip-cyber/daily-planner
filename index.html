@@ -98,7 +98,10 @@ ul.notes{display:grid;gap:2px}
 .rvlink em{display:block;font-style:normal;color:#d4d4d8;font-size:15px;margin-top:6px}
 .rvlink i{font-style:normal;background:var(--acc);color:var(--onacc,#fff);border-radius:99px;padding:12px 20px;font:900 13px Inter,sans-serif;letter-spacing:.08em;flex:none}
 .nr{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
-.nrback{align-self:flex-start;background:none;border:0;color:var(--mute);font:700 12px "JetBrains Mono",monospace;letter-spacing:.15em;display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;padding:0}
+.nrtop{position:sticky;top:0;z-index:5;margin:-8px -8px 0;padding:8px;background:linear-gradient(#0a0708 70%,transparent)}
+.nrback{background:none;border:0;color:#d4d4d8;font:700 13px "JetBrains Mono",monospace;letter-spacing:.15em;display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;padding:0}
+.nrarrow{width:48px;height:48px;border-radius:50%;background:#1a181a;border:1px solid #ffffff1c;display:grid;place-items:center;color:var(--ink);transition:border-color .15s}
+.nrback:hover .nrarrow,.nrback:focus-visible .nrarrow{border-color:var(--acc);color:var(--acc)}
 .nrh{margin:0;font:400 36px/1 "Archivo Black",Inter,sans-serif}.nrh em{font-style:normal;color:var(--acc)}.nrh small{display:block;font:700 13px Inter,sans-serif;letter-spacing:.15em;color:var(--mute);margin-top:10px}
 .nrs{display:flex;flex-direction:column;gap:14px}.nrs.bt{border-top:1px solid #232326;padding-top:28px}
 .nrk{margin:0;font:700 11px "JetBrains Mono",monospace;letter-spacing:.15em;color:var(--mute)}.nrk.acc{color:var(--acc)}
@@ -499,7 +502,7 @@ function reviewHTML(){
   const ks=f?rvKept5(ds):null,streak=f?rvStreak(ds,f):0;
   const tmSorted=tmList.slice().sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')).slice(0,3);
   return `<main class="nr">
-    <button class="nrback" data-dt="today"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>DASHBOARD</button>
+    <div class="nrtop"><button class="nrback" data-dt="today" aria-label="Back to dashboard"><span class="nrarrow"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg></span>BACK</button></div>
     <h1 class="nrh">NIGHT <em>REVIEW</em>${isT?'':`<small>${NAMES[keyOf(sd)].toUpperCase()} · ${fmtD(sd)}</small>`}</h1>
     ${f?`<section class="nrs"><p class="nrk">FOCUS · ${esc((f.name||'').toUpperCase())}${streak?` · DAY ${streak}`:''}</p><p class="nrfix">${esc(f.fix)}</p><p class="nrq">Did I do it ${isT?'today':'that day'}?</p>
       <div class="nrg2"><button class="nrbig${D.kept==='yes'?' on':''}" data-rk="kept" data-rv="yes">Kept it</button><button class="nrbig${D.kept==='no'?' on amber':''}" data-rk="kept" data-rv="no">Not yet</button></div>
@@ -764,6 +767,7 @@ document.querySelectorAll('.seg>div,.sunopt>div').forEach(b=>b.addEventListener(
 const dashEl=document.getElementById('dash');
 dashEl.addEventListener('click',listClick);
 // ---------- nightly review ----------
+addEventListener('hashchange',()=>{if(dashTab==='review'&&location.hash!=='#review'){dashTab='today';render()}});
 dashEl.addEventListener('click',e=>{
   const o=e.target.closest('[data-rk]');
   if(o){const D=rvDraft[sel]=rvDraft[sel]||{},k=o.dataset.rk,v=o.dataset.rv;D.saved=false;
@@ -802,7 +806,7 @@ dashEl.addEventListener('click',e=>{
 const offDay=d=>isWE(keyOf(d))&&!S.inc[keyOf(d)];
 dashEl.addEventListener('click',e=>{
   if(isEditing(e))return;
-  const t=e.target.closest('[data-dt]');if(t){dashTab=t.dataset.dt;render();window.scrollTo({top:0});return}
+  const t=e.target.closest('[data-dt]');if(t){const was=dashTab;dashTab=t.dataset.dt;try{if(dashTab==='review'&&location.hash!=='#review')location.hash='review';else if(was==='review'&&location.hash==='#review')history.back()}catch(err){}render();window.scrollTo({top:0});return}
   if(e.target.closest('#dSettings,#dEdit')){editMode=true;render();window.scrollTo({top:0});return}
   const jb=e.target.closest('[data-jump]');if(jb){sel=iso(addDays(today,+jb.dataset.jump));render();return}
   if(e.target.closest('#dPrev')){let d=addDays(selDate(),-1);while(offDay(d))d=addDays(d,-1);sel=iso(d);render();return}
