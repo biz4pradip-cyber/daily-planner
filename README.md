@@ -2,7 +2,7 @@
 
 A personal daily planner with weekday, Saturday and Sunday routines, a daily dashboard and weekly progress, synced across devices.
 
-**Live site:** https://biz4pradip-cyber.github.io/daily-planner/ (short link: https://tinyurl.com/gp-planner)
+**Live site:** https://dailyplanner.dpdns.org/ (also https://tinyurl.com/gp-planner and the old github.io address, which forward here)
 
 ## New in v1.2 — Night Review page
 - The dashboard shows a compact **Tonight's Review · OPEN** card; the review now has its own page.

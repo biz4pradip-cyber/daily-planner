@@ -923,7 +923,7 @@ function syncBoxHTML(){
 }
 
 // ---------- one-click transfer: Claude version -> hosted site ----------
-const SITE='https://biz4pradip-cyber.github.io/daily-planner/';
+const SITE='https://dailyplanner.dpdns.org/';
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
 document.addEventListener('click',e=>{const a=e.target.closest('.sendsite');if(a)a.href=SITE+'#import='+enc(S)},true);
