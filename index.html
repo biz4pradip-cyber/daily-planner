@@ -422,7 +422,7 @@ const fill=t=>{const s=SAMPLE[t.name];
   const old=(t.notes||[]).concat(t.note?[mk(t.note)]:[]);
   if(old.length&&t.items.length)t.items[0].notes.push(...old);
   delete t.notes;delete t.note;t.time=t.time||'';t.end=t.end||'';return t};
-S.extra=S.extra||{};S.skip=S.skip||{};
+S.extra=S.extra||{};S.skip=S.skip||{};S.dated=S.dated||{};
 if(S.perDay){const tn=new Set(S.template.map(t=>t.name));for(const [k,l] of Object.entries(S.perDay)){const ex=l.filter(t=>!tn.has(t.name));if(ex.length)S.extra[k]=(S.extra[k]||[]).concat(ex)}delete S.perDay}
 S.template.forEach(fill);Object.values(S.extra).forEach(l=>l.forEach(fill));
 const isWE=k=>k==='sat'||k==='sun';
@@ -454,11 +454,11 @@ const isRep=t=>S.template.includes(t)||S.sat.includes(t)||S.sun.includes(t);
 const repFor=k=>isWE(k)?WE[k]():S.template;
 const tplList=()=>S.template;
 // the list you are editing right now: the shared template, or the selected day's own extra tasks
-function listFor(k){if(tplView())return tplList();if(isRest(k))return null;return S.extra[k]||(S.extra[k]=[])}
+function listFor(k){if(tplView())return tplList();if(isRest(k))return null;S.dated=S.dated||{};return S.dated[sel]||(S.dated[sel]=[])}
 // what a given day actually holds: every repeating task (unless skipped that day) + that day's own tasks
-function dayTasks(k){if(isRest(k))return null;const sk=S.skip[k]||[],ex=S.extra[k]||[],used=new Set(),all=[];for(const t of repFor(k)){if(!sk.includes(t.id)){all.push(t);continue}const c=ex.find(x=>x.from===t.id);if(c){all.push(c);used.add(c.id)}}all.push(...ex.filter(x=>!used.has(x.id)));if(S.daySort===false||!all.some(t=>t.time))return all;return all.filter(t=>t.time).sort((a,b)=>a.time.localeCompare(b.time)).concat(all.filter(t=>!t.time))}
-function findTask(id){return S.template.find(t=>t.id===id)||S.sat.find(t=>t.id===id)||S.sun.find(t=>t.id===id)||Object.values(S.extra).flat().find(t=>t.id===id)}
-function ownerList(id){if(S.template.some(t=>t.id===id))return S.template;if(S.sat.some(t=>t.id===id))return S.sat;if(S.sun.some(t=>t.id===id))return S.sun;return Object.values(S.extra).find(l=>l.some(t=>t.id===id))}
+function dayTasks(k,ds){if(isRest(k))return null;const sk=S.skip[k]||[],ex=(S.extra[k]||[]).concat(ds?((S.dated||{})[ds]||[]):[]),used=new Set(),all=[];for(const t of repFor(k)){if(!sk.includes(t.id)){all.push(t);continue}const c=ex.find(x=>x.from===t.id);if(c){all.push(c);used.add(c.id)}}all.push(...ex.filter(x=>!used.has(x.id)));if(S.daySort===false||!all.some(t=>t.time))return all;return all.filter(t=>t.time).sort((a,b)=>a.time.localeCompare(b.time)).concat(all.filter(t=>!t.time))}
+function findTask(id){return S.template.find(t=>t.id===id)||S.sat.find(t=>t.id===id)||S.sun.find(t=>t.id===id)||Object.values(S.extra).flat().find(t=>t.id===id)||Object.values(S.dated||{}).flat().find(t=>t.id===id)}
+function ownerList(id){if(S.template.some(t=>t.id===id))return S.template;if(S.sat.some(t=>t.id===id))return S.sat;if(S.sun.some(t=>t.id===id))return S.sun;return Object.values(S.extra).find(l=>l.some(t=>t.id===id))||Object.values(S.dated||{}).find(l=>l.some(t=>t.id===id))}
 const canEdit=t=>ed()&&(tplView()||!isRep(t));
 const CEc=c=>c?' contenteditable="plaintext-only" spellcheck="false"':'';
 function doneSet(ds){return S.done[ds]||(S.done[ds]=[])}
@@ -473,7 +473,7 @@ const mondayOf=d=>{const m=new Date(d);m.setHours(0,0,0,0);m.setDate(m.getDate()
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const w=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-w);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)}
 function weekStats(mon){
-  const days=[0,1,2,3,4,5,6].map(i=>{const d=addDays(mon,i),k=keyOf(d),ds=iso(d);if(isWE(k)&&!S.inc[k])return null;const l=dayTasks(k),dd=S.done[ds]||[];return {d,k,ds,tot:l?l.length:0,dn:l?l.filter(t=>dd.includes(t.id)).length:0,rest:!l}}).filter(Boolean);
+  const days=[0,1,2,3,4,5,6].map(i=>{const d=addDays(mon,i),k=keyOf(d),ds=iso(d);if(isWE(k)&&!S.inc[k])return null;const l=dayTasks(k,ds),dd=S.done[ds]||[];return {d,k,ds,tot:l?l.length:0,dn:l?l.filter(t=>dd.includes(t.id)).length:0,rest:!l}}).filter(Boolean);
   const tot=days.reduce((a,x)=>a+x.tot,0),dn=days.reduce((a,x)=>a+x.dn,0);return {days,tot,dn,pct:tot?Math.round(dn/tot*100):0};
 }
 const fmtD=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'}).toUpperCase();
@@ -502,7 +502,7 @@ function rvKept5(ds){const [y,m,d]=ds.split('-').map(Number);let k=0,n=0;for(let
 function reviewHTML(){
   const sd=selDate(),ds=sel,isT=ds===iso(today),f=rvFocus(ds),saved=(S.reviews||{})[ds];
   const D=rvDraft[ds]=rvDraft[ds]||(saved?{kept:saved.kept===true?'yes':saved.kept===false?'no':'',choice:saved.choice||'',newTask:saved.choice==='new'||saved.choice==='first'?saved.slip:'',chip:saved.chip||'',fix:['same','repeat'].includes(saved.choice)?'':(saved.fix||''),saved:true}:{});
-  const tmK=keyOf(addDays(sd,1)),tmList=dayTasks(tmK)||[],pickList=(tmList.length?tmList:(dayTasks(keyOf(sd))||[])).filter(t=>!/review/i.test(t.name));
+  const tmK=keyOf(addDays(sd,1)),tmList=dayTasks(tmK,iso(addDays(sd,1)))||[],pickList=(tmList.length?tmList:(dayTasks(keyOf(sd),ds)||[])).filter(t=>!/review/i.test(t.name));
   const first=!f, choice=first?'first':D.choice;
   const newT=pickList.find(t=>t.id===D.newTask)||null;
   const fixTaskName=(choice==='new'||choice==='first')?(newT?newT.name:''):(f?f.name:'');
@@ -540,7 +540,7 @@ function reviewHTML(){
 
 function renderDash(){
   const el=document.getElementById('dash'),sd=selDate(),k=keyOf(sd),tdy=iso(today),isT=sel===tdy,isY=sel===iso(addDays(today,-1));
-  const mon=mondayOf(sd),wk=isoWeek(sd),ws=weekStats(mon),l=dayTasks(k),done=doneSet(sel);
+  const mon=mondayOf(sd),wk=isoWeek(sd),ws=weekStats(mon),l=dayTasks(k,sel),done=doneSet(sel);
   const nav=`<header class="dnav"><span class="navlbl">DASHBOARD</span>
     <div class="dtabs" role="group" aria-label="View"><button data-dt="today" aria-pressed="${dashTab==='today'}">TODAY</button><button data-dt="history" aria-pressed="${dashTab==='history'}">HISTORY</button></div>
     <button class="settings" id="dSettings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>SETTINGS</button>${HOSTED&&PIN?`<button class="settings" id="dLock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>LOCK</button>`:''}${!HOSTED?`<a class="sendsite" href="${SITE}" target="_blank" rel="noopener">SEND MY DATA TO WEBSITE ↗</a>`:''}${syncOn()?`<span id="dSync" class="dsync">● ${syncStatus.startsWith('Synced')?'SYNCED':syncStatus.startsWith('Sync error')?'OFFLINE':'SYNCING'}</span>`:''}</header>`;
@@ -596,7 +596,7 @@ let rendering=false;
 function render(){rendering=true;try{renderInner()}finally{rendering=false}}
 function renderInner(){
   fixSel();
-  const sd=selDate(),k=keyOf(sd),day=dayTasks(k),list=tplView()?tplList():day,edl=listFor(k),done=doneSet(sel);
+  const sd=selDate(),k=keyOf(sd),day=dayTasks(k,sel),list=tplView()?tplList():day,edl=listFor(k),done=doneSet(sel);
   document.documentElement.style.setProperty('--acc',S.acc);{const h=(S.acc||'#e5484d').replace('#',''),r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);document.documentElement.style.setProperty('--onacc',(0.299*r+0.587*g+0.114*b)>150?'#0a0708':'#ffffff')}
   const card=document.getElementById('card');card.classList.toggle('editing',ed());card.classList.toggle('locked',!ed());
   document.getElementById('setup').innerHTML=ed()?`<div class="setup"><p><b>Setup mode: everything is editable</b><span>Click any text to rename it (double-click a button's label). Pick a colour, then press Update template to go to your dashboard.</span></p>
@@ -607,7 +607,7 @@ function renderInner(){
   const tot=day?day.length:0,dn=day?day.filter(t=>done.includes(t.id)).length:0,p=tot?dn/tot:0,C=2*Math.PI*24;
   document.getElementById('prog').innerHTML=day?`<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" fill="none" stroke="#2a2a2e" stroke-width="5"/><circle cx="28" cy="28" r="24" fill="none" stroke="${p===1?'#3ecf8e':S.acc}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 28 28)"/></svg><div><b>${dn}/${tot}</b><small>${p===1?'All done':'done'}</small></div>`:`<div><b>Rest</b><small>day off</small></div>`;
   const W=weekDates(),wk=document.getElementById('week');wk.style.setProperty('--n',W.length);
-  wk.innerHTML=W.map(d=>{const ds=iso(d),l=dayTasks(keyOf(d)),dd=S.done[ds]||[],f=l&&l.length?l.filter(t=>dd.includes(t.id)).length/l.length:0;
+  wk.innerHTML=W.map(d=>{const ds=iso(d),l=dayTasks(keyOf(d),ds),dd=S.done[ds]||[],f=l&&l.length?l.filter(t=>dd.includes(t.id)).length/l.length:0;
     return `<button class="day${ds===sel?' sel':''}${ds===iso(today)?' today':''}${f===1?' full':''}" data-d="${ds}" aria-pressed="${ds===sel}"><span class="dn">${NAMES[keyOf(d)].slice(0,3)}</span><span class="dd">${d.getDate()}</span><span class="bar"><i style="width:${l?f*100:0}%"></i></span></button>`}).join('');
   document.getElementById('mT').setAttribute('aria-pressed',S.mode==='template');
   document.getElementById('mD').setAttribute('aria-pressed',S.mode==='daily');
@@ -621,7 +621,7 @@ function renderInner(){
     ul.innerHTML=list.length?list.map((t,i)=>rowHTML(t,i,{k,tv,edl,done})).join(''):`<li class="empty"><b>No tasks yet</b>${ed()?'Add your first one below.':'Tap Edit template to add some.'}</li>`;
     const skipped=!tv&&ed()&&day?repFor(k).filter(t=>(S.skip[k]||[]).includes(t.id)&&!(S.extra[k]||[]).some(x=>x.from===t.id)):[];
     if(skipped.length)ul.innerHTML+=skipped.map(t=>`<li class="skipped"><span>${esc(t.name)}</span><small>Skipped on ${NAMES[k]}</small><button class="ghost" data-act="unskip" data-id="${t.id}">Restore</button></li>`).join('');
-    aw.innerHTML=!ed()||!edl?'':adding?`<div class="add"><span class="plus">+</span><input class="edit" id="newIn" placeholder="New task name" aria-label="New task name"></div>`:`<button class="add" id="addBtn"><span class="plus">+</span>${tv?'ADD WEEKDAY TASK':'ADD TASK FOR '+NAMES[k].toUpperCase()+' ONLY'}</button>`;
+    aw.innerHTML=!ed()||!edl?'':adding?`<div class="add"><span class="plus">+</span><input class="edit" id="newIn" placeholder="New task name" aria-label="New task name"></div>`:`<button class="add" id="addBtn"><span class="plus">+</span>${tv?'ADD WEEKDAY TASK':'ADD TASK FOR '+NAMES[k].slice(0,3).toUpperCase()+', '+fmtD(sd)+' ONLY'}</button>`;
   }
   document.getElementById('we').hidden=!ed();document.getElementById('weHr').hidden=!ed();
   if(ed()){
@@ -803,17 +803,17 @@ dashEl.addEventListener('click',e=>{
   if(e.target.closest('#nrUndo')){
     if(rvUndoArm!==sel){rvUndoArm=sel;render();setTimeout(()=>{if(rvUndoArm){rvUndoArm=null;render()}},5000);return}
     rvUndoArm=null;const old=S.reviews[sel],ds=sel,sd=selDate();delete S.reviews[ds];delete rvDraft[ds];
-    const d=doneSet(ds),unt=[];for(const x of (dayTasks(keyOf(sd))||[]))if(/review/i.test(x.name)){const j=d.indexOf(x.id);if(j>=0){d.splice(j,1);unt.push(x.id)}}
+    const d=doneSet(ds),unt=[];for(const x of (dayTasks(keyOf(sd),ds)||[]))if(/review/i.test(x.name)){const j=d.indexOf(x.id);if(j>=0){d.splice(j,1);unt.push(x.id)}}
     render();toast('Review removed. Tomorrow has no new fix.',()=>{S.reviews[ds]=old;const dd=doneSet(ds);unt.forEach(i=>{if(!dd.includes(i))dd.push(i)});delete rvDraft[ds];render()});return}
   if(e.target.closest('#nrSave')){
     const D=rvDraft[sel]||{},f=rvFocus(sel),first=!f,choice=first?'first':D.choice;
-    const sd=selDate(),tm=dayTasks(keyOf(addDays(sd,1)))||[],pool=tm.length?tm:(dayTasks(keyOf(sd))||[]);
+    const sd=selDate(),tm=dayTasks(keyOf(addDays(sd,1)),iso(addDays(sd,1)))||[],pool=tm.length?tm:(dayTasks(keyOf(sd),sel)||[]);
     let task,name,fix;
     if(choice==='new'||choice==='first'){const t=pool.find(x=>x.id===D.newTask);task=t&&t.id;name=t&&t.name}else{task=f.task;name=f.name}
     fix=(choice==='same'||choice==='repeat')?f.fix:(D.fix||'').trim();
     if(!name||!fix)return;
     S.reviews=S.reviews||{};S.reviews[sel]={kept:first?null:D.kept==='yes',choice,chip:D.chip||'',slip:task||'',slipName:name,fix,savedAt:Date.now()};
-    const d=doneSet(sel);for(const x of (dayTasks(keyOf(sd))||[]))if(/review/i.test(x.name)&&!d.includes(x.id))d.push(x.id);
+    const d=doneSet(sel);for(const x of (dayTasks(keyOf(sd),sel)||[]))if(/review/i.test(x.name)&&!d.includes(x.id))d.push(x.id);
     D.saved=true;render();toast('Review saved. Tomorrow’s fix will show on '+name+'.',null);return}
 });
 dashEl.addEventListener('change',e=>{if(e.target.id==='rvTask'){const D=rvDraft[sel]=rvDraft[sel]||{};D.newTask=e.target.value;D.chip='';D.saved=false;render()}});
@@ -825,7 +825,7 @@ dashEl.addEventListener('click',e=>{
   if(kb){S.reviews=S.reviews||{};const r=S.reviews[sel]=S.reviews[sel]||{};const v=kb.dataset.kept==='1';r.kept=r.kept===v?null:v;render();return}
   if(e.target.id==='rvSave'){
     const slip=document.getElementById('rvSlip').value,fix=document.getElementById('rvFix').value.trim();
-    const l=dayTasks(keyOf(selDate()))||[],t=l.find(x=>x.id===slip);
+    const l=dayTasks(keyOf(selDate()),sel)||[],t=l.find(x=>x.id===slip);
     S.reviews=S.reviews||{};const r=S.reviews[sel]=S.reviews[sel]||{};
     r.slip=slip;r.slipName=t?t.name:(slip==='none'?'':r.slipName||'');r.fix=fix;r.savedAt=Date.now();delete rvDraft[sel];
     const d=doneSet(sel);for(const x of l)if(/review/i.test(x.name)&&!d.includes(x.id))d.push(x.id);
@@ -846,7 +846,7 @@ dashEl.addEventListener('click',e=>{
 
 // ---------- cross-device sync (Supabase) + backup ----------
 const busySync=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest('#syncbox')&&a.tagName!=='BUTTON')};
-const PVER='v1.2 · Dec 3, 2026';
+const PVER='v1.3 · Dec 12, 2026';
 const HOSTED=!/claude/i.test(location.hostname);
 const SB_URL='https://rmelzdujpddjihyhabyn.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtZWx6ZHVqcGRkamloeWhhYnluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNDU3NzcsImV4cCI6MjExMTYyMTc3N30.2pc0nhGjCd_EGFqp6n6DrmoQIIhLyMDbg5rfdAldmvU';
